@@ -1,0 +1,9 @@
+{
+  "name": "Kedi Kasabası",
+  "short_name": "Kedi Kasabası",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#2a1f2e",
+  "theme_color": "#2a1f2e"
+}

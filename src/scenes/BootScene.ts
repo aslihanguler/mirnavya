@@ -1,0 +1,66 @@
+import Phaser from 'phaser';
+import { CAT_FRAMES, CAT_H, CAT_W, renderCatSheet } from '../art/catSprite';
+import { PixelCanvas } from '../art/pixel';
+import { PLAYER_FRAMES, PLAYER_H, PLAYER_W, renderPlayerSheet } from '../art/playerSprite';
+import { renderProps } from '../art/props';
+import { renderTileset, TILE, TILE_COUNT } from '../art/tiles';
+import { renderUi } from '../art/ui';
+import { CATS } from '../data/cats';
+import { save } from '../systems/save';
+
+/** Karo setini su animasyonu için saklıyoruz */
+export const tilesetRef: { pc: PixelCanvas | null; tex: Phaser.Textures.CanvasTexture | null } = { pc: null, tex: null };
+
+function addSheet(scene: Phaser.Scene, key: string, pc: PixelCanvas, fw: number, fh: number, names: readonly string[]): void {
+  const tex = scene.textures.addCanvas(key, pc.toCanvas());
+  if (!tex) return;
+  names.forEach((n, i) => tex.add(n, 0, i * fw, 0, fw, fh));
+}
+
+function glowTexture(scene: Phaser.Scene): void {
+  const size = 64;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, 'rgba(255,220,140,0.85)');
+  g.addColorStop(0.4, 'rgba(255,200,110,0.35)');
+  g.addColorStop(1, 'rgba(255,190,100,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  scene.textures.addCanvas('glow', c);
+}
+
+export class BootScene extends Phaser.Scene {
+  constructor() {
+    super('Boot');
+  }
+
+  create(): void {
+    const tiles = renderTileset();
+    tilesetRef.pc = tiles;
+    tilesetRef.tex = this.textures.addCanvas('tiles', tiles.toCanvas());
+    for (let i = 0; i < TILE_COUNT; i++) tilesetRef.tex?.add('t' + i, 0, i * TILE, 0, TILE, TILE);
+
+    addSheet(this, 'player', renderPlayerSheet(), PLAYER_W, PLAYER_H, PLAYER_FRAMES);
+    for (const def of CATS) addSheet(this, 'cat_' + def.key, renderCatSheet(def), CAT_W, CAT_H, CAT_FRAMES);
+    for (const [k, pc] of Object.entries(renderProps())) this.textures.addCanvas(k, pc.toCanvas());
+    for (const [k, pc] of Object.entries(renderUi())) this.textures.addCanvas(k, pc.toCanvas());
+    glowTexture(this);
+
+    const f = (key: string, names: string[]) => names.map((frame) => ({ key, frame }));
+    for (const dir of ['down', 'up', 'side']) {
+      this.anims.create({ key: 'p_' + dir, frames: f('player', [`${dir}_1`, `${dir}_0`, `${dir}_2`, `${dir}_0`]), frameRate: 8, repeat: -1 });
+    }
+    for (const def of CATS) {
+      const k = 'cat_' + def.key;
+      this.anims.create({ key: def.key + '_walk', frames: f(k, ['walk1', 'walk2']), frameRate: 6, repeat: -1 });
+      this.anims.create({ key: def.key + '_run', frames: f(k, ['walk1', 'walk2']), frameRate: 13, repeat: -1 });
+      this.anims.create({ key: def.key + '_idle', frames: f(k, ['idle', 'idle', 'idle', 'idle2', 'idle', 'idle2']), frameRate: 2, repeat: -1 });
+      this.anims.create({ key: def.key + '_eat', frames: f(k, ['eat', 'eat', 'eat', 'idle']), frameRate: 4, repeat: -1 });
+    }
+
+    save.load();
+    this.scene.start('Title');
+  }
+}
