@@ -57,7 +57,7 @@ function bush(): PixelCanvas {
   return pc;
 }
 
-interface HouseStyle { roof: string; wall: string; door?: string; chimney?: boolean; awning?: string }
+interface HouseStyle { roof: string; wall: string; door?: string; chimney?: boolean; awning?: string; cross?: boolean }
 
 function house(style: HouseStyle): PixelCanvas {
   const pc = new PixelCanvas(64, 66);
@@ -84,6 +84,13 @@ function house(style: HouseStyle): PixelCanvas {
   for (let y = 12; y < 31; y += 4) for (let x = (y / 4) % 2 === 0 ? 4 : 8; x < 62; x += 8) pc.vline(x, y, y + 2, roofD);
   pc.hline(8, 55, 8, roofL);
   pc.hline(1, 62, 31, roofD);
+  // veteriner tabelası: çatıda yeşil artı
+  if (style.cross) {
+    pc.circle(32, 20, 7.5, OUT);
+    pc.circle(32, 20, 6.5, '#ffffff');
+    pc.rect(31, 15, 3, 11, '#3aa060');
+    pc.rect(27, 19, 11, 3, '#3aa060');
+  }
   // pencereler
   for (const wx of [9, 43]) {
     pc.rect(wx, 37, 12, 11, '#f8f0e0');
@@ -319,12 +326,15 @@ function mailbox(): PixelCanvas {
   return pc;
 }
 
-function sign(text: 'fish' | 'cat'): PixelCanvas {
+function sign(text: 'fish' | 'cat' | 'vet'): PixelCanvas {
   const pc = new PixelCanvas(16, 16);
   pc.rect(7, 8, 2, 7, '#8a5a34');
   pc.rect(1, 1, 14, 8, '#e8d0a0');
   pc.hline(1, 14, 8, '#c8a878');
-  if (text === 'fish') {
+  if (text === 'vet') {
+    pc.rect(7, 2, 2, 6, '#3aa060');
+    pc.rect(5, 4, 6, 2, '#3aa060');
+  } else if (text === 'fish') {
     pc.rect(4, 4, 6, 2, '#5a7a9a'); pc.px(10, 3, '#5a7a9a'); pc.px(10, 6, '#5a7a9a'); pc.px(11, 4, '#5a7a9a'); pc.px(11, 5, '#5a7a9a');
   } else {
     pc.rect(5, 4, 6, 3, '#6a4a3a'); pc.px(5, 3, '#6a4a3a'); pc.px(10, 3, '#6a4a3a');
@@ -341,6 +351,7 @@ export const HOUSE_STYLES: Record<string, HouseStyle> = {
   purple: { roof: '#9a6ab8', wall: '#e8f0e4' },
   teal: { roof: '#4aa0a0', wall: '#f8ecd8', awning: '#e8604a' },
   shop: { roof: '#c87848', wall: '#f8f0dc', awning: '#4a9ac8' },
+  vet: { roof: '#4aa8a0', wall: '#f8f8f4', door: '#5ab878', cross: true },
 };
 
 export function renderProps(): Record<string, PixelCanvas> {
@@ -369,6 +380,7 @@ export function renderProps(): Record<string, PixelCanvas> {
     mailbox: mailbox(),
     sign_fish: sign('fish'),
     sign_cat: sign('cat'),
+    sign_vet: sign('vet'),
   };
   for (const [k, s] of Object.entries(HOUSE_STYLES)) out['house_' + k] = house(s);
   return out;

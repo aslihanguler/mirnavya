@@ -1,4 +1,5 @@
 import type { FoodId } from '../data/foods';
+import type { RemedyId } from '../data/health';
 
 /** Sanal joystick'in o anki değeri (UI sahnesi yazar, oyun sahnesi okur) */
 export const joystick = { x: 0, y: 0, mag: 0 };
@@ -13,6 +14,9 @@ export const runtime = {
   /** Gün ışığı rengi (MULTIPLY katmanı için) */
   tint: 0xffffff,
   locked: false,
+  nearVet: false,
+  /** Yakındaki tedavi edilebilir hasta kedi (yoksa null) */
+  heal: null as null | { name: string; remedy: RemedyId; has: boolean },
 };
 
 /** Çentikli telefonlar için güvenli alan (CSS pikseli) */

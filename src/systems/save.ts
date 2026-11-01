@@ -1,5 +1,6 @@
 import { CATS } from '../data/cats';
 import { dailyRation, type FoodId } from '../data/foods';
+import type { RemedyId } from '../data/health';
 
 const KEY = 'kedi-kasabasi-save-v1';
 
@@ -21,6 +22,13 @@ export interface SaveData {
   fed: Record<string, number>;
   pantry: Record<FoodId, number>;
   totalFed: number;
+  /** İlaç çantası */
+  medkit: Record<RemedyId, number>;
+  /** Veterinerden en son ilaç alınan gün */
+  vetDay: number;
+  /** Tür başına iyileştirme sayısı */
+  healed: Record<string, number>;
+  totalHealed: number;
   hints: Record<string, boolean>;
   settings: { sound: boolean; music: boolean };
 }
@@ -35,6 +43,10 @@ function fresh(): SaveData {
     fed: {},
     pantry: dailyRation(0),
     totalFed: 0,
+    medkit: { surup: 0, damla: 0, bandaj: 0 },
+    vetDay: 0,
+    healed: {},
+    totalHealed: 0,
     hints: {},
     settings: { sound: true, music: true },
   };
@@ -48,7 +60,13 @@ class SaveManager {
       const raw = localStorage.getItem(KEY);
       if (!raw) return false;
       const parsed = JSON.parse(raw) as Partial<SaveData>;
-      this.data = { ...fresh(), ...parsed, settings: { ...fresh().settings, ...(parsed.settings ?? {}) } };
+      const base = fresh();
+      this.data = {
+        ...base,
+        ...parsed,
+        settings: { ...base.settings, ...(parsed.settings ?? {}) },
+        medkit: { ...base.medkit, ...(parsed.medkit ?? {}) },
+      };
       return true;
     } catch {
       return false;

@@ -1,3 +1,4 @@
+import './polyfills';
 import Phaser from 'phaser';
 import '@fontsource/pixelify-sans/400.css';
 import '@fontsource/pixelify-sans/700.css';
@@ -20,13 +21,19 @@ async function start(): Promise<void> {
     /* yazı tipi yüklenemese de oyun açılsın */
   }
 
+  // Android WebView soğuk açılışta bir an 0x0 boyut bildirebiliyor; WebGL sıfır boyutlu tuvalle açılamaz
+  for (let i = 0; i < 60 && (window.innerWidth === 0 || window.innerHeight === 0); i++) {
+    await new Promise((r) => setTimeout(r, 50));
+  }
+
   const unlock = () => sfx.unlock();
   window.addEventListener('pointerdown', unlock);
   window.addEventListener('keydown', unlock);
   window.addEventListener('contextmenu', (e) => e.preventDefault());
 
   const game = new Phaser.Game({
-    type: Phaser.AUTO,
+    // ?canvas: WebGL'siz eski cihazların kullandığı Canvas çiziciyi masaüstünde denemek için
+    type: location.search.includes('canvas') ? Phaser.CANVAS : Phaser.AUTO,
     parent: 'game',
     backgroundColor: '#2a1f2e',
     pixelArt: true,

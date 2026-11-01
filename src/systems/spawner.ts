@@ -1,6 +1,7 @@
 import type { Rng } from '../art/color';
 import { DAY_END, DAY_START } from '../config';
 import { CAT_BY_KEY, CATS, RARITY_UNLOCK, type CatDef, type Rarity, type Zone } from '../data/cats';
+import { AILMENT_IDS, SICK_CHANCE_WILD, type AilmentId } from '../data/health';
 import type { Town } from '../world/town';
 import { save } from './save';
 
@@ -12,6 +13,7 @@ export interface CatSpawn {
   /** Kedinin ortada olduğu saat aralığı (dakika) */
   start: number;
   end: number;
+  ailment?: AilmentId;
 }
 
 const RARITY_WEIGHT: Record<Rarity, number> = { 1: 40, 2: 22, 3: 10, 4: 4, 5: 1.6 };
@@ -74,7 +76,9 @@ export function planDay(day: number, town: Town, rng: Rng): CatSpawn[] {
     );
     chosen.add(def.key);
     const [start, end] = timeWindow(def, rng);
-    out.push({ def, x: p.x, y: p.y, zone: p.zone, start, end });
+    // ilk gün öğretici olsun diye hasta kedi yok
+    const ailment = day >= 2 && rng.chance(SICK_CHANCE_WILD) ? rng.pick(AILMENT_IDS) : undefined;
+    out.push({ def, x: p.x, y: p.y, zone: p.zone, start, end, ailment });
   }
 
   // Sabah boş kalmasın: en az 5 kedi gün başında ortada olsun

@@ -23,6 +23,8 @@ terminalde görünen `Network:` adresini telefonun tarayıcısında aç.
 | `npm run build` | Tip kontrolü + `dist/` klasörüne üretim derlemesi |
 | `npm run typecheck` | Sadece tip kontrolü |
 
+Eski telefonların kullandığı Canvas çiziciyi masaüstünde denemek için: `http://localhost:5173/?canvas`
+
 Sprite önizleme sayfası (geliştirme için): `http://localhost:5173/tools/preview.html?frames=1&s=5`
 (`ids=1,15,47` ile belirli kedileri, `s=` ile ölçeği seç).
 
@@ -35,6 +37,8 @@ Sprite önizleme sayfası (geliştirme için): `http://localhost:5173/tools/prev
 | Mama koy | Sağ alttaki mama düğmesi | Boşluk |
 | Mama türü değiştir | Mama düğmesinin üstündeki ok | Q |
 | Çömel / kalk | "Çömel" düğmesi | C |
+| Hasta kediyi tedavi et | Yanındayken "Tedavi Et" | F |
+| Veteriner | Kliniğin kapısında "Veteriner" | Enter |
 | Kedi Albümü | Sağ üstteki pati düğmesi | E |
 | Eve gir / uyu | Kapının önünde "Eve Gir" | Enter |
 
@@ -52,6 +56,12 @@ Sprite önizleme sayfası (geliştirme için): `http://localhost:5173/tools/prev
   yavaşça artar. Meraklı kediler çömeldiğinde kendiliğinden yanına gelir.
 - **Dost olma:** Güven %100 olunca kedi yanına gelir, bacağına sürtünür ve albüme eklenir.
   Dost kediler sonraki günlerde evinin bahçesinde dolaşır. Aynı türle tekrar dost olunca bağ seviyesi artar.
+- **Hasta kediler:** 2. günden itibaren bazı sokak kedileri hasta olur (3. günden itibaren bahçedeki
+  dostların da arada bir). Başlarındaki işaret hastalığı gösterir: **nezle** (hapşırır), **pire** (kaşınır),
+  **yaralı pati** (topallar, yavaş yürür). Hasta kedinin güveni %70'te takılır; dost olabilmesi için önce
+  iyileşmesi gerekir. Evin yanındaki **Veteriner** (çatısı yeşil artılı ev) her gün her ilaçtan 2 tane verir:
+  şurup nezleye, pire damlası pireye, bandaj yaralı patiye iyi gelir. Kedi sakinken yanına gidip
+  "Tedavi Et"e bas; iyileşen kedinin güveni +25 artar.
 - **Hafıza:** Kediler güveni günler arasında kısmen hatırlar (%60), böylece çekingen nadir kediler birkaç günde kazanılır.
 - **Nadirlik:** Yaygın (14), Az Görülen (14), Nadir (12), Çok Nadir (6), Efsanevi (4).
   Daha nadir kediler belli sayıda dosta ulaşınca kasabada görünmeye başlar (2 / 6 / 14 / 24).

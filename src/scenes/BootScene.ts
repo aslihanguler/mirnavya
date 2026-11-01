@@ -43,7 +43,13 @@ export class BootScene extends Phaser.Scene {
     for (let i = 0; i < TILE_COUNT; i++) tilesetRef.tex?.add('t' + i, 0, i * TILE, 0, TILE, TILE);
 
     addSheet(this, 'player', renderPlayerSheet(), PLAYER_W, PLAYER_H, PLAYER_FRAMES);
-    for (const def of CATS) addSheet(this, 'cat_' + def.key, renderCatSheet(def), CAT_W, CAT_H, CAT_FRAMES);
+    for (const def of CATS) {
+      const sheet = renderCatSheet(def);
+      addSheet(this, 'cat_' + def.key, sheet, CAT_W, CAT_H, CAT_FRAMES);
+      // albümdeki "görülmedi" siluetleri
+      sheet.recolor(() => '#6a5a6a');
+      addSheet(this, 'sil_' + def.key, sheet, CAT_W, CAT_H, CAT_FRAMES);
+    }
     for (const [k, pc] of Object.entries(renderProps())) this.textures.addCanvas(k, pc.toCanvas());
     for (const [k, pc] of Object.entries(renderUi())) this.textures.addCanvas(k, pc.toCanvas());
     glowTexture(this);

@@ -3,6 +3,7 @@ import { CAT_H, CAT_W } from '../art/catSprite';
 import { FONT, NOISY_SPEED } from '../config';
 import { shynessOf, type CatDef } from '../data/cats';
 import { FOODS, type FoodId } from '../data/foods';
+import { HEAL_RANGE, HEAL_TRUST_BONUS, SICK_TRUST_CAP, type AilmentId } from '../data/health';
 import { sfx } from '../systems/audio';
 import type { FoodBowl } from './FoodBowl';
 import type { Player } from './Player';
@@ -19,6 +20,8 @@ export interface CatWorld {
   onSeen(cat: Cat): void;
   onAte(cat: Cat, food: FoodId): void;
   onBefriend(cat: Cat): void;
+  /** Hasta kedinin güveni tavana dayandı: önce iyileştirilmeli */
+  onSickCap(cat: Cat): void;
   hearts(x: number, y: number, count: number): void;
 }
 
@@ -51,8 +54,14 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
   private barShown = -1;
   private walkSpeed: number;
   private runSpeed: number;
+  /** Hastalık (yoksa null) ve belirtileri */
+  ailment: AilmentId | null;
+  private sickIcon: Phaser.GameObjects.Image;
+  private symptomT = 3 + Math.random() * 4;
+  private scratchT = 0;
+  private sickCapWarned = false;
 
-  constructor(scene: Phaser.Scene, def: CatDef, x: number, y: number, opts: { trust: number; start: number; end: number; yardFriend?: boolean; zoom: number }) {
+  constructor(scene: Phaser.Scene, def: CatDef, x: number, y: number, opts: { trust: number; start: number; end: number; yardFriend?: boolean; zoom: number; ailment?: AilmentId }) {
     super(scene, x, y, 'cat_' + def.key, 'idle');
     this.def = def;
     this.shy = shynessOf(def);
@@ -64,6 +73,12 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
     const lazy = def.personality === 'tembel';
     this.walkSpeed = (lazy ? 14 : 20) * (def.shape?.legs === 'short' ? 0.75 : 1);
     this.runSpeed = def.shape?.legs === 'long' ? 95 : 76;
+    this.ailment = opts.ailment ?? null;
+    if (this.ailment === 'pati') {
+      // yaralı pati: topallayarak yavaş yürür
+      this.walkSpeed *= 0.55;
+      this.runSpeed *= 0.6;
+    }
 
     scene.add.existing(this);
     scene.physics.add.existing(this);
@@ -77,6 +92,7 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
     this.icon = scene.add
       .text(x, y, '', { fontFamily: FONT, fontSize: '10px', color: '#ffffff', stroke: '#3a2a3a', strokeThickness: 3, resolution: opts.zoom })
       .setOrigin(0.5, 1);
+    this.sickIcon = scene.add.image(x, y, 'ic_sick_' + (this.ailment ?? 'nezle')).setVisible(false);
 
     this.setFlipX(Math.random() < 0.5);
     this.setVisible(false);
@@ -97,6 +113,72 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
 
   private get alertRadius(): number {
     return 42 + 50 * this.shy;
+  }
+
+  /** Hasta sokak kedisi iyileşmeden tam güvenmez, yani dost olamaz */
+  private get trustCap(): number {
+    return this.ailment && !this.yardFriend ? SICK_TRUST_CAP : 100;
+  }
+
+  /** Oyuncu bu kediyi şu an tedavi edebilir mi? (yakın ve kedi sakin) */
+  canHeal(p: Player): boolean {
+    if (!this.ailment || !this.visible || this.alpha < 0.5) return false;
+    if (['hidden', 'leave', 'flee', 'alert', 'toPlayer', 'rub'].includes(this.mode)) return false;
+    return Math.hypot(p.x - this.x, p.y - this.y) < HEAL_RANGE;
+  }
+
+  heal(): void {
+    if (this.ailment === 'pati') {
+      this.walkSpeed /= 0.55;
+      this.runSpeed /= 0.6;
+    }
+    this.ailment = null;
+    this.scratchT = 0;
+    this.barShown = -2;
+    this.sickIcon.setVisible(false);
+    this.trust = Math.min(100, this.trust + HEAL_TRUST_BONUS);
+    if (this.mode !== 'eat') {
+      this.halt();
+      this.still('happy');
+      this.timer = 2;
+    }
+  }
+
+  /** Hastalığın kendini belli etmesi: hapşırma, kaşınma */
+  private symptoms(dt: number): void {
+    if (!this.ailment || !this.visible || ['flee', 'leave', 'rub', 'toPlayer'].includes(this.mode)) return;
+    const still = this.mode === 'eat' || this.mode === 'wait' || ((this.mode === 'idle' || this.mode === 'loaf' || this.mode === 'friend') && !this.target);
+    if (this.scratchT > 0) {
+      this.scratchT -= dt;
+      if (still) this.setFlipX(Math.floor(this.scratchT * 10) % 2 === 0);
+    }
+    this.symptomT -= dt;
+    if (this.symptomT > 0) return;
+    this.symptomT = 6 + Math.random() * 6;
+    if (this.ailment === 'nezle') {
+      sfx.sneeze();
+      const zoom = (this.scene.registry.get('zoom') as number) ?? 2;
+      const t = this.scene.add
+        .text(this.x, this.y - 18, 'Hapşu!', { fontFamily: FONT, fontSize: '8px', color: '#bfe4ff', stroke: '#3a2a3a', strokeThickness: 3, resolution: zoom })
+        .setOrigin(0.5, 1)
+        .setDepth(10002);
+      this.scene.tweens.add({ targets: t, y: t.y - 10, alpha: { from: 1, to: 0 }, duration: 1100, onComplete: () => t.destroy() });
+    } else if (this.ailment === 'pire') {
+      if (still) this.scratchT = 0.8;
+      for (let i = 0; i < 4; i++) {
+        const f = this.scene.add.image(this.x + Phaser.Math.Between(-6, 6), this.y - Phaser.Math.Between(4, 10), 'flea').setDepth(this.y + 1);
+        this.scene.tweens.add({
+          targets: f,
+          x: f.x + Phaser.Math.Between(-8, 8),
+          y: f.y - Phaser.Math.Between(4, 10),
+          yoyo: true,
+          duration: 220,
+          delay: i * 90,
+          repeat: 1,
+          onComplete: () => f.destroy(),
+        });
+      }
+    }
   }
 
   private go(s: CatState): void {
@@ -196,9 +278,10 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
     }
 
     // Çömelmiş oyuncunun yakınında sakin duran kedi yavaşça güvenir
-    if (p.crouching && d < comfort * 1.9 && this.trust < 100 && ['idle', 'wander', 'loaf', 'wait', 'eat'].includes(this.mode)) {
-      this.trust = Math.min(100, this.trust + dt * 1.3 * (1 - this.shy * 0.5));
+    if (p.crouching && d < comfort * 1.9 && this.trust < this.trustCap && ['idle', 'wander', 'loaf', 'wait', 'eat'].includes(this.mode)) {
+      this.trust = Math.min(this.trustCap, this.trust + dt * 1.3 * (1 - this.shy * 0.5));
     }
+    this.symptoms(dt);
 
     let iconText = '';
     switch (this.mode) {
@@ -308,7 +391,12 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
           const fav = this.def.fav === b.food ? 1.6 : 1;
           const obur = this.def.personality === 'obur' ? 1.2 : 1;
           const gain = food.value * fav * obur * (1 - 0.45 * this.shy);
-          this.trust = Math.min(100, this.trust + gain);
+          const cap = this.trustCap;
+          if (this.ailment && this.trust + gain > cap && !this.sickCapWarned) {
+            this.sickCapWarned = true;
+            w.onSickCap(this);
+          }
+          this.trust = Math.min(cap, this.trust + gain);
           b.consume();
           this.bowl = null;
           w.onAte(this, b.food);
@@ -449,15 +537,21 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
         this.bar.fillStyle(0xfff8ec, 1).fillRect(-7, 1, 14, 2);
         const fill = Math.round((14 * this.trust) / 100);
         if (fill > 0) this.bar.fillStyle(0xe8506a, 1).fillRect(-7, 1, fill, 2);
+        // hastayken güvenin takıldığı sınır
+        if (this.ailment) this.bar.fillStyle(0x3a2a3a, 1).fillRect(-7 + Math.round((14 * SICK_TRUST_CAP) / 100), 0, 1, 4);
       }
     }
-    this.bar.setPosition(x, y - 19 - (iconText ? 9 : 0)).setDepth(9999);
+    const barY = y - 19 - (iconText ? 9 : 0);
+    this.bar.setPosition(x, barY).setDepth(9999);
+    // hastalık ikonu güven çubuğunun solunda
+    this.sickIcon.setVisible(visible && !!this.ailment).setPosition(x - 13, barY + 2).setDepth(9999);
   }
 
   destroy(fromScene?: boolean): void {
     this.bar?.destroy();
     this.icon?.destroy();
     this.shadowImg?.destroy();
+    this.sickIcon?.destroy();
     super.destroy(fromScene);
   }
 }

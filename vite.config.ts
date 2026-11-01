@@ -5,7 +5,9 @@ export default defineConfig({
   base: './',
   server: { host: true, port: 5173 },
   build: {
-    target: 'es2020',
+    // Android 7+ cihazlardaki eski WebView'lar (Chrome 61+) için söz dizimini dönüştür
+    target: ['es2015', 'chrome61'],
+    cssTarget: 'chrome61',
     chunkSizeWarningLimit: 2000,
   },
 });

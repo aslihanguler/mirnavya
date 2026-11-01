@@ -22,6 +22,8 @@ export interface Town {
   spawns: SpawnPoint[];
   homeSpots: { x: number; y: number }[];
   door: { x: number; y: number };
+  /** Veteriner kliniğinin kapısı */
+  vetDoor: { x: number; y: number };
   start: { x: number; y: number };
   zones: { zone: Zone; rect: Rect }[];
 }
@@ -146,7 +148,8 @@ export function buildTown(): Town {
 
   // komşular
   add('house_blue', 288, 122);
-  add('house_green', 368, 122);
+  add('house_vet', 368, 122);
+  add('sign_vet', 396, 160);
   add('bush', 252, 200);
   add('bush', 330, 140);
   add('bush', 412, 206);
@@ -280,6 +283,7 @@ export function buildTown(): Town {
     spawns,
     homeSpots,
     door: { x: 128, y: 132 },
+    vetDoor: { x: 368, y: 124 },
     start: { x: 128, y: 146 },
     zones,
   };

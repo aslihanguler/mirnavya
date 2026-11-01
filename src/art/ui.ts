@@ -77,6 +77,37 @@ const ICONS: Record<string, { rows: string[]; pal: Record<string, string> }> = {
     rows: ['......O...', 'OOOOOOwO..', 'OwwwwwwwO.', 'OOOOOOwO..', '......O...', '...O......', '..OwOOOOOO', '.OwwwwwwwO', '..OwOOOOOO', '...O......'],
     pal: { O: OUT, w: '#fff8ec' },
   },
+  // ilaçlar
+  rem_surup: {
+    rows: ['..OOO..', '..OwO..', '.OOOOO.', 'OpppppO', 'OpwpppO', 'OpwpppO', 'OpppppO', '.OOOOO.'],
+    pal: { O: OUT, w: '#fff8ec', p: '#e86a8a' },
+  },
+  rem_damla: {
+    rows: ['...O...', '..OkO..', '..OkO..', '.OOOOO.', 'OgggggO', 'OgwgggO', 'OgggggO', '.OOOOO.'],
+    pal: { O: OUT, k: '#5a4a5a', g: '#5ab878', w: '#d8f4e0' },
+  },
+  rem_bandaj: {
+    rows: ['.OOOOOOO.', 'OwwwwwwwO', 'OwwwrwwwO', 'OwwrrrwwO', 'OwwwrwwwO', 'OwwwwwwwO', '.OOOOOOO.'],
+    pal: { O: OUT, w: '#f8f0e0', r: '#e8506a' },
+  },
+  // kedilerin başında görünen belirtiler
+  sick_nezle: {
+    rows: ['...O...', '..OcO..', '.OcccO.', 'OccwccO', 'OcccccO', '.OcccO.', '..OOO..'],
+    pal: { O: OUT, c: '#7ac0f0', w: '#ffffff' },
+  },
+  sick_pire: {
+    rows: ['O.....O', '.O...O.', '..OOO..', '.ObbbO.', 'ObbwbbO', '.ObbbO.', 'O.O.O.O'],
+    pal: { O: OUT, b: '#8a5a3a', w: '#c8946a' },
+  },
+  sick_pati: {
+    rows: ['.OOOOO.', 'OwwrwwO', 'OwwrwwO', 'OrrrrrO', 'OwwrwwO', 'OwwrwwO', '.OOOOO.'],
+    pal: { O: OUT, w: '#fff8ec', r: '#e8506a' },
+  },
+  cross: {
+    rows: ['..OOOOOOO..', '.OwwwwwwwO.', 'OwwwgggwwwO', 'OwwwgggwwwO', 'OwgggggggwO', 'OwgggggggwO', 'OwgggggggwO',
+      'OwwwgggwwwO', 'OwwwgggwwwO', '.OwwwwwwwO.', '..OOOOOOO..'],
+    pal: { O: OUT, w: '#fff8ec', g: '#3aa060' },
+  },
   bubble: {
     rows: ['.OOOOOOO.', 'OwwwwwwwO', 'OwwwwwwwO', 'OwwwwwwwO', 'OwwwwwwwO', '.OOOwOOO.', '...OwO...', '....O....'],
     pal: { O: OUT, w: '#fff8ec' },
@@ -200,5 +231,6 @@ export function renderUi(): Record<string, PixelCanvas> {
   empty.outline(OUT);
   out.bowl_empty = empty;
   out.white = (() => { const p = new PixelCanvas(4, 4); p.rect(0, 0, 4, 4, '#ffffff'); return p; })();
+  out.flea = (() => { const p = new PixelCanvas(2, 2); p.rect(0, 0, 2, 2, '#2e2230'); return p; })();
   return out;
 }

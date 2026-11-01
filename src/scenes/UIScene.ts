@@ -2,10 +2,11 @@ import Phaser from 'phaser';
 import { calcZoom, C, DUSK, formatClock } from '../config';
 import { RARITY_COLORS, RARITY_NAMES, type CatDef } from '../data/cats';
 import { FOODS } from '../data/foods';
+import { AILMENTS, MEDKIT_MAX, REMEDIES, REMEDY_ORDER, VET_DAILY } from '../data/health';
 import { sfx } from '../systems/audio';
 import { save } from '../systems/save';
 import { joystick, runtime, safeInsets } from '../systems/state';
-import { Button, makeText, panel, refreshTextResolution, stars } from '../ui/widgets';
+import { Button, makeText, panel, Panel, refreshTextResolution, stars } from '../ui/widgets';
 import type { DaySummary, GameScene } from './GameScene';
 
 const JOY_R = 20;
@@ -16,7 +17,7 @@ export class UIScene extends Phaser.Scene {
   private vh = 0;
   private margin = { t: 4, r: 4, b: 4, l: 4 };
   private hud!: Phaser.GameObjects.Container;
-  private clockPanel!: Phaser.GameObjects.NineSlice;
+  private clockPanel!: Panel;
   private timeIcon!: Phaser.GameObjects.Image;
   private dayText!: Phaser.GameObjects.Text;
   private clockText!: Phaser.GameObjects.Text;
@@ -24,18 +25,23 @@ export class UIScene extends Phaser.Scene {
   private albumBtn!: Button;
   private soundBtn!: Button;
   private foodBtn!: Button;
-  private foodBadge!: Phaser.GameObjects.NineSlice;
+  private foodBadge!: Panel;
   private foodCount!: Phaser.GameObjects.Text;
   private cycleBtn!: Button;
   private crouchBtn!: Button;
   private doorBtn!: Button;
+  private healBtn!: Button;
+  private vetBtn!: Button;
+  private medPanel!: Panel;
+  private medIcons: Phaser.GameObjects.Image[] = [];
+  private medTexts: Phaser.GameObjects.Text[] = [];
   private keyHint!: Phaser.GameObjects.Text;
   private joyBase!: Phaser.GameObjects.Image;
   private joyKnob!: Phaser.GameObjects.Image;
   private joyId = -1;
   private joyOrigin = { x: 0, y: 0 };
   private toastBox!: Phaser.GameObjects.Container;
-  private toastBg!: Phaser.GameObjects.NineSlice;
+  private toastBg!: Panel;
   private toastText!: Phaser.GameObjects.Text;
   private toastQueue: { text: string; ms: number }[] = [];
   private toastUntil = 0;
@@ -68,11 +74,22 @@ export class UIScene extends Phaser.Scene {
     this.cycleBtn = new Button(this, 0, 0, { w: 16, h: 14, icon: 'ic_cycle', onClick: () => this.game.events.emit('ui-cycle') });
     this.crouchBtn = new Button(this, 0, 0, { w: 36, h: 18, label: 'Çömel', onClick: () => this.game.events.emit('ui-crouch') });
     this.doorBtn = new Button(this, 0, 0, { w: 46, h: 30, icon: 'ic_home', label: 'Eve Gir', onClick: () => this.doorRequest() });
-    this.keyHint = makeText(this, 0, 0, 'WASD/Oklar: yürü · Shift: sessiz · Boşluk: mama · Q: mama türü · C: çömel · E: albüm · Enter: eve gir', 7, C.cream, {
+    this.healBtn = new Button(this, 0, 0, { w: 50, h: 30, icon: 'ic_rem_surup', label: 'Tedavi Et', onClick: () => this.game.events.emit('ui-heal') });
+    this.vetBtn = new Button(this, 0, 0, { w: 50, h: 30, icon: 'ic_cross', label: 'Veteriner', onClick: () => this.game.events.emit('ui-vet') });
+    this.medPanel = panel(this, 0, 0, 72, 14, 'panel_dark');
+    this.hud.add(this.medPanel);
+    for (const r of REMEDY_ORDER) {
+      const ic = this.add.image(0, 0, 'ic_rem_' + r);
+      const tx = makeText(this, 0, 0, '0', 7, C.cream);
+      this.medIcons.push(ic);
+      this.medTexts.push(tx);
+      this.hud.add([ic, tx]);
+    }
+    this.keyHint = makeText(this, 0, 0, 'WASD/Oklar: yürü · Shift: sessiz · Boşluk: mama · Q: mama türü · C: çömel · F: tedavi · E: albüm · Enter: kapı', 7, C.cream, {
       stroke: C.ink,
       strokeThickness: 3,
     }).setAlpha(0.85);
-    this.hud.add([this.albumBtn, this.soundBtn, this.foodBtn, this.foodBadge, this.foodCount, this.cycleBtn, this.crouchBtn, this.doorBtn, this.keyHint]);
+    this.hud.add([this.albumBtn, this.soundBtn, this.foodBtn, this.foodBadge, this.foodCount, this.cycleBtn, this.crouchBtn, this.doorBtn, this.healBtn, this.vetBtn, this.keyHint]);
 
     this.joyBase = this.add.image(0, 0, 'joy_base').setVisible(false).setScale(0.9);
     this.joyKnob = this.add.image(0, 0, 'joy_knob').setVisible(false);
@@ -93,6 +110,7 @@ export class UIScene extends Phaser.Scene {
       ['door-request', () => this.doorRequest()],
       ['album-closed', () => this.closeAlbum()],
       ['day-start', () => this.onDayStart()],
+      ['vet-visit', (given: boolean) => this.showVet(given)],
     ];
     for (const [n, h] of handlers) ev.on(n, h as (...a: unknown[]) => void);
     this.events.once('shutdown', () => {
@@ -125,6 +143,10 @@ export class UIScene extends Phaser.Scene {
     this.timeIcon.setPosition(ml + 11, mt + 11);
     this.dayText.setPosition(ml + 22, mt + 2);
     this.clockText.setPosition(ml + 22, mt + 11);
+    // ilaç çantası saat panelinin altında
+    this.medPanel.setPosition(ml, mt + 24);
+    this.medIcons.forEach((ic, i) => ic.setPosition(ml + 9 + i * 23, mt + 31));
+    this.medTexts.forEach((t, i) => t.setPosition(ml + 15 + i * 23, mt + 26));
     this.statusText.setPosition(ml + 2, mt + 25);
 
     this.albumBtn.setPosition(this.vw - mr - 16, mt + 13);
@@ -137,6 +159,8 @@ export class UIScene extends Phaser.Scene {
     this.cycleBtn.setPosition(fx - 19, fy - 17);
     this.crouchBtn.setPosition(fx - 44, fy + 9);
     this.doorBtn.setPosition(fx - 8, fy - 46);
+    this.healBtn.setPosition(fx - 10, fy - 46);
+    this.vetBtn.setPosition(fx - 10, fy - 46);
 
     this.keyHint.setPosition(ml, this.vh - mb - 10);
     this.keyHint.setWordWrapWidth(Math.max(80, this.vw - ml - 110));
@@ -196,13 +220,13 @@ export class UIScene extends Phaser.Scene {
     this.toastText.setWordWrapWidth(maxW - 12).setText(text);
     const tw = Math.min(maxW, Math.ceil(this.toastText.width) + 14);
     const th = Math.ceil(this.toastText.height) + 8;
-    this.toastBg.setSize(tw, th).setPosition(-tw / 2, 0);
+    this.toastBg.resize(tw, th).setPosition(-tw / 2, 0);
     this.toastText.setPosition(0, 4);
     // üst sıradaki saat paneli ile düğmelerin arasına sığmıyorsa altlarına in
     const m = this.margin;
     const left = m.l + 72 + 4, right = this.vw - m.r - 54 - 4;
     const fits = this.vw / 2 - tw / 2 >= left && this.vw / 2 + tw / 2 <= right;
-    this.toastBox.setPosition(this.vw / 2, fits ? m.t + 2 : m.t + 36);
+    this.toastBox.setPosition(this.vw / 2, fits ? m.t + 2 : m.t + (this.medPanel.visible ? 52 : 36));
     this.toastBox.setAlpha(1);
     this.toastShownAt = this.time.now;
     this.toastUntil = this.time.now + ms;
@@ -275,7 +299,8 @@ export class UIScene extends Phaser.Scene {
       const x = (this.vw - w) / 2, y = (this.vh - h) / 2;
       c.add(panel(this, x, y, w, h));
       c.add(makeText(this, this.vw / 2, y + 10, text, 8, C.ink, { align: 'center', wordWrap: { width: w - 16 } }).setOrigin(0.5, 0));
-      c.add(new Button(this, this.vw / 2 - 32, y + h - 15, { w: 56, h: 18, label: yes, onClick: () => { this.closeModal(); onYes(); } }));
+      // Oyun sahnesi devam etmeden gün sonu kararması ilerlemez — önce resume
+      c.add(new Button(this, this.vw / 2 - 32, y + h - 15, { w: 56, h: 18, label: yes, onClick: () => { this.closeModal(); this.scene.resume('Game'); onYes(); } }));
       c.add(new Button(this, this.vw / 2 + 32, y + h - 15, { w: 56, h: 18, label: 'Vazgeç', onClick: () => { this.closeModal(); this.scene.resume('Game'); } }));
     });
   }
@@ -307,6 +332,32 @@ export class UIScene extends Phaser.Scene {
     });
   }
 
+  private showVet(given: boolean): void {
+    this.scene.pause('Game');
+    this.openModal((c) => {
+      const w = Math.min(196, this.vw - 12), h = Math.min(150, this.vh - 12);
+      const x = (this.vw - w) / 2, y = (this.vh - h) / 2;
+      const cx = this.vw / 2;
+      c.add(panel(this, x, y, w, h));
+      c.add(this.add.image(x + 14, y + 13, 'ic_cross'));
+      c.add(makeText(this, cx, y + 6, 'Veteriner', 12, C.ink, { fontStyle: 'bold' }).setOrigin(0.5, 0));
+      const msg = given
+        ? `Veteriner: Hasta bir kedi görürsen bunlar işine yarar. Her gün uğra, ${VET_DAILY}'şer tane veririm!`
+        : 'Veteriner: Bugünkü ilaçlarını aldın. Yarın yine uğra!';
+      c.add(makeText(this, x + 10, y + 24, msg, 7, C.inkSoft, { wordWrap: { width: w - 20 } }));
+      const kit = save.data.medkit;
+      REMEDY_ORDER.forEach((r, i) => {
+        const ry = y + 56 + i * 18;
+        const ail = Object.values(AILMENTS).find((a) => a.remedy === r)!;
+        c.add(this.add.image(x + 18, ry + 5, 'ic_rem_' + r).setScale(1.4));
+        c.add(makeText(this, x + 30, ry - 1, `${REMEDIES[r].name}  ×${kit[r]}`, 8, C.ink));
+        c.add(makeText(this, x + 30, ry + 8, `${ail.name}: ${ail.symptom}`, 7, C.inkSoft, { wordWrap: { width: w - 40 } }));
+      });
+      c.add(makeText(this, cx, y + h - 30, `Çantada her ilaçtan en fazla ${MEDKIT_MAX} tane taşıyabilirsin.`, 7, C.inkSoft).setOrigin(0.5, 0));
+      c.add(new Button(this, cx, y + h - 12, { w: 70, h: 18, label: 'Teşekkürler', onClick: () => { this.closeModal(); this.scene.resume('Game'); } }));
+    });
+  }
+
   private showSummary(s: DaySummary): void {
     this.hud.setVisible(false);
     this.openModal((c) => {
@@ -318,7 +369,7 @@ export class UIScene extends Phaser.Scene {
       c.add(makeText(this, cx, y + 6, `${s.day}. gün bitti`, 12, C.ink, { fontStyle: 'bold' }).setOrigin(0.5, 0));
       const comp = save.completion;
       const lines = [
-        `Beslenen kedi: ${s.fed}`,
+        `Beslenen kedi: ${s.fed} · İyileştirilen: ${s.healed}`,
         `Yeni görülen tür: ${s.newSeen.length}`,
         `Albüm: ${comp.friends}/${comp.total} dost · ${comp.seen} görüldü`,
       ];
@@ -353,7 +404,21 @@ export class UIScene extends Phaser.Scene {
     this.foodCount.setText(String(count));
     this.foodBtn.setAlpha(count > 0 ? 1 : 0.5);
     this.crouchBtn.setLabel(runtime.crouching ? 'Kalk' : 'Çömel');
-    this.doorBtn.setVisible(runtime.nearDoor);
+    // bağlama göre tek düğme: tedavi > veteriner > eve gir
+    const heal = runtime.heal;
+    this.healBtn.setVisible(!!heal);
+    if (heal) this.healBtn.setIcon('ic_rem_' + heal.remedy).setAlpha(heal.has ? 1 : 0.6);
+    this.vetBtn.setVisible(!heal && runtime.nearVet);
+    this.doorBtn.setVisible(!heal && !runtime.nearVet && runtime.nearDoor);
+
+    const kit = save.data.medkit;
+    const showKit = save.data.vetDay > 0 || REMEDY_ORDER.some((r) => kit[r] > 0);
+    this.medPanel.setVisible(showKit);
+    REMEDY_ORDER.forEach((r, i) => {
+      this.medIcons[i].setVisible(showKit);
+      this.medTexts[i].setVisible(showKit).setText(String(kit[r]));
+    });
+    this.statusText.setY(this.margin.t + (showKit ? 41 : 25));
     this.statusText.setText(runtime.crouching ? 'Çömeldin — kediler daha rahat' : runtime.sneaking ? 'Sessiz adımlar...' : '');
 
     // bildirim kuyruğu

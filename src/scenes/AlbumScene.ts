@@ -127,9 +127,8 @@ export class AlbumScene extends Phaser.Scene {
     const c = this.add.container(x, y);
     c.add(panel(this, 0, 0, CARD_W, CARD_H, friend ? 'card' : 'card_dim'));
     c.add(this.add.rectangle(2, CARD_H - 6, CARD_W - 4, 3, Phaser.Display.Color.HexStringToColor(RARITY_COLORS[def.rarity]).color).setOrigin(0));
-    const sprite = this.add.image(CARD_W / 2, 30, 'cat_' + def.key, friend ? 'idle' : 'loaf').setOrigin(0.5, 1);
-    if (!seen) sprite.setTintFill(0x6a5a6a);
-    else if (!friend) sprite.setAlpha(0.55);
+    const sprite = this.add.image(CARD_W / 2, 30, (seen ? 'cat_' : 'sil_') + def.key, friend ? 'idle' : 'loaf').setOrigin(0.5, 1);
+    if (seen && !friend) sprite.setAlpha(0.55);
     c.add(sprite);
     c.add(makeText(this, 3, 2, String(def.id).padStart(2, '0'), 7, friend ? C.ink : C.inkSoft));
     if (friend) c.add(this.add.image(CARD_W - 6, 6, 'ic_heart'));
@@ -169,8 +168,8 @@ export class AlbumScene extends Phaser.Scene {
     const spriteX = wide ? x + 48 : x + w / 2;
     const spriteY = wide ? y + 78 : y + 70;
     d.add(this.add.image(spriteX, spriteY - 30, 'glow').setScale(1.1).setAlpha(friend ? 0.5 : 0));
-    const sprite = this.add.image(spriteX, spriteY, 'cat_' + def.key, friend ? 'idle' : 'loaf').setOrigin(0.5, 1).setScale(3);
-    if (!seen) sprite.setTintFill(0x6a5a6a);
+    // siluet ayrı doku: renk boyama (tint) Canvas çizicide desteklenmiyor
+    const sprite = this.add.image(spriteX, spriteY, (seen ? 'cat_' : 'sil_') + def.key, friend ? 'idle' : 'loaf').setOrigin(0.5, 1).setScale(3);
     d.add(sprite);
     if (friend) this.tweens.add({ targets: sprite, scaleY: { from: 2.9, to: 3 }, yoyo: true, repeat: -1, duration: 900 });
 
@@ -201,6 +200,8 @@ export class AlbumScene extends Phaser.Scene {
       info.push(locked ? `${RARITY_UNLOCK[def.rarity]} dosta ulaşınca görünmeye başlar.` : 'Henüz görülmedi.');
       info.push(`İpucu: ${ZONE_NAMES[def.zones[0]]} civarına bak.`);
     }
+    const healed = save.data.healed[def.key] ?? 0;
+    if (seen && healed) info.push(`İyileştirildi: ${healed} kez`);
     const infoW = x + w - tx - 8;
     const infoText = makeText(this, tx, ty, info.join('\n'), 7, C.ink, { wordWrap: { width: infoW }, lineSpacing: 1 });
     d.add(infoText);

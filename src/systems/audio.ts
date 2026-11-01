@@ -137,6 +137,18 @@ class AudioEngine {
     lfo.stop(t + 2.3);
   }
 
+  sneeze(): void {
+    if (!this.ok) return;
+    this.tone(900, 0.08, 'triangle', 0.08, 0, 1400);
+    window.setTimeout(() => this.noise(0.18, 0.1, 2600), 90);
+  }
+
+  heal(): void {
+    if (!this.ok) return;
+    [659.25, 783.99, 987.77, 1318.5].forEach((f, i) => this.tone(f, 0.35, 'sine', 0.12, i * 0.07));
+    this.sparkle();
+  }
+
   hiss(): void {
     if (this.ok) this.noise(0.25, 0.12, 4000, 'highpass');
   }

@@ -32,8 +32,86 @@ export function refreshTextResolution(scene: Phaser.Scene, zoom: number): void {
   visit(scene.children.list);
 }
 
-export function panel(scene: Phaser.Scene, x: number, y: number, w: number, h: number, tex = 'panel'): Phaser.GameObjects.NineSlice {
-  return scene.add.nineslice(x, y, tex, undefined, w, h, 4, 4, 3, 4).setOrigin(0, 0);
+// 16x16 panel dokusunun dilim sınırları (sol 4, sağ 4, üst 3, alt 4 piksel)
+const SX = [0, 4, 12, 16];
+const SY = [0, 3, 12, 16];
+
+/** Panel dokusunu istenen boyutta dokuz parçalı olarak çizip önbelleğe alır */
+function panelTexture(scene: Phaser.Scene, src: string, w: number, h: number): string {
+  const key = `__panel_${src}_${w}x${h}`;
+  if (scene.textures.exists(key)) return key;
+  const img = scene.textures.get(src).getSourceImage() as HTMLCanvasElement | HTMLImageElement;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+  const DX = [0, SX[1], w - (SX[3] - SX[2]), w];
+  const DY = [0, SY[1], h - (SY[3] - SY[2]), h];
+  for (let r = 0; r < 3; r++)
+    for (let col = 0; col < 3; col++) {
+      const sw = SX[col + 1] - SX[col], sh = SY[r + 1] - SY[r];
+      const dw = DX[col + 1] - DX[col], dh = DY[r + 1] - DY[r];
+      if (dw > 0 && dh > 0) ctx.drawImage(img, SX[col], SY[r], sw, sh, DX[col], DY[r], dw, dh);
+    }
+  scene.textures.addCanvas(key, c);
+  return key;
+}
+
+/**
+ * Dokuz parçalı panel. Phaser'ın NineSlice nesnesi Canvas çizicide hiç görünmüyor,
+ * gerilmiş küçük parçalar da Canvas'ta taşıyor (WebGL'siz eski Android cihazlar).
+ * Bu yüzden panel her boyut için tek bir doku olarak önceden çiziliyor.
+ */
+export class Panel extends Phaser.GameObjects.Container {
+  private img: Phaser.GameObjects.Image;
+  private pw: number;
+  private ph: number;
+  private ax = 0;
+  private ay = 0;
+  private key: string;
+
+  constructor(scene: Phaser.Scene, x: number, y: number, key: string, w: number, h: number) {
+    super(scene, x, y);
+    this.key = key;
+    this.pw = Math.round(w);
+    this.ph = Math.round(h);
+    this.img = scene.add.image(0, 0, '__DEFAULT').setOrigin(0, 0);
+    this.add(this.img);
+    this.layout();
+    scene.add.existing(this);
+  }
+
+  setAnchor(ax: number, ay = ax): this {
+    this.ax = ax;
+    this.ay = ay;
+    this.layout();
+    return this;
+  }
+
+  resize(w: number, h: number): this {
+    this.pw = Math.round(w);
+    this.ph = Math.round(h);
+    this.layout();
+    return this;
+  }
+
+  setTexture(key: string): this {
+    if (key === this.key) return this;
+    this.key = key;
+    this.layout();
+    return this;
+  }
+
+  private layout(): void {
+    const w = Math.max(9, this.pw), h = Math.max(8, this.ph);
+    this.img.setTexture(panelTexture(this.scene, this.key, w, h));
+    this.img.setPosition(Math.round(-this.ax * w), Math.round(-this.ay * h));
+  }
+}
+
+export function panel(scene: Phaser.Scene, x: number, y: number, w: number, h: number, tex = 'panel'): Panel {
+  return new Panel(scene, x, y, tex, w, h);
 }
 
 export interface ButtonOpts {
@@ -49,7 +127,7 @@ export interface ButtonOpts {
 
 /** Dokunmatik dostu piksel düğme */
 export class Button extends Phaser.GameObjects.Container {
-  bg: Phaser.GameObjects.NineSlice | Phaser.GameObjects.Image;
+  bg: Panel | Phaser.GameObjects.Image;
   icon?: Phaser.GameObjects.Image;
   label?: Phaser.GameObjects.Text;
   private content: Phaser.GameObjects.GameObject[] = [];
@@ -61,7 +139,7 @@ export class Button extends Phaser.GameObjects.Container {
     super(scene, x, y);
     this.tex = opts.tex ?? 'btn';
     if (this.tex === 'btn' || this.tex === 'card') {
-      this.bg = scene.add.nineslice(0, 0, this.tex, undefined, opts.w, opts.h, 4, 4, 3, 4);
+      this.bg = new Panel(scene, 0, 0, this.tex, opts.w, opts.h).setAnchor(0.5);
     } else {
       this.bg = scene.add.image(0, 0, this.tex).setDisplaySize(opts.w, opts.h);
     }
@@ -95,7 +173,7 @@ export class Button extends Phaser.GameObjects.Container {
     this.pressed = p;
     const dy = p ? 1 : -1;
     for (const c of this.content) (c as unknown as { y: number }).y += dy;
-    if (this.bg instanceof Phaser.GameObjects.NineSlice) {
+    if (this.bg instanceof Panel) {
       if (this.tex === 'btn') this.bg.setTexture(p ? 'btn_down' : 'btn');
     } else {
       this.bg.setTexture(p ? this.tex + '_down' : this.tex);
