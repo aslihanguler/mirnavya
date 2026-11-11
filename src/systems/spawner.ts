@@ -2,7 +2,7 @@ import type { Rng } from '../art/color';
 import { DAY_END, DAY_START } from '../config';
 import { CAT_BY_KEY, CATS, RARITY_UNLOCK, type CatDef, type Rarity, type Zone } from '../data/cats';
 import { AILMENT_IDS, SICK_CHANCE_WILD, type AilmentId } from '../data/health';
-import type { Town } from '../world/town';
+import type { SpawnPoint, Town } from '../world/town';
 import { save } from './save';
 
 export interface CatSpawn {
@@ -46,7 +46,8 @@ function weightedPick<T>(items: T[], weight: (t: T) => number, rng: Rng): T {
 
 export function planDay(day: number, town: Town, rng: Rng): CatSpawn[] {
   const friends = save.friendCount;
-  const count = Math.min(town.spawns.length, 9 + Math.min(6, Math.floor(friends / 3)) + Math.min(3, Math.floor(day / 3)));
+  // harita büyüdü (üç mahalle): daha çok kedi
+  const count = Math.min(town.spawns.length, 15 + Math.min(6, Math.floor(friends / 3)) + Math.min(4, Math.floor(day / 3)));
   const out: CatSpawn[] = [];
   const chosen = new Set<string>();
 
@@ -64,11 +65,10 @@ export function planDay(day: number, town: Town, rng: Rng): CatSpawn[] {
   }
 
   const unlocked = CATS.filter((c) => friends >= RARITY_UNLOCK[c.rarity]);
-  for (const p of rng.shuffle([...town.spawns])) {
-    if (out.length >= count) break;
-    if (out.some((s) => Math.hypot(s.x - p.x, s.y - p.y) < 48)) continue;
+  const tryPoint = (p: SpawnPoint): void => {
+    if (out.some((s) => Math.hypot(s.x - p.x, s.y - p.y) < 48)) return;
     const pool = unlocked.filter((c) => !chosen.has(c.key) && c.zones.includes(p.zone));
-    if (!pool.length) continue;
+    if (!pool.length) return;
     const def = weightedPick(
       pool,
       (c) => RARITY_WEIGHT[c.rarity] * (save.isFriend(c.key) ? 0.35 : 1) * (save.data.seen[c.key] ? 1 : 1.4),
@@ -79,6 +79,13 @@ export function planDay(day: number, town: Town, rng: Rng): CatSpawn[] {
     // ilk gün öğretici olsun diye hasta kedi yok
     const ailment = day >= 2 && rng.chance(SICK_CHANCE_WILD) ? rng.pick(AILMENT_IDS) : undefined;
     out.push({ def, x: p.x, y: p.y, zone: p.zone, start, end, ailment });
+  };
+  const points = rng.shuffle([...town.spawns]);
+  // her mahallede her gün en az iki kedi olsun
+  for (const z of ['turk', 'cin', 'rus'] as Zone[]) points.filter((p) => p.zone === z).slice(0, 2).forEach(tryPoint);
+  for (const p of points) {
+    if (out.length >= count) break;
+    tryPoint(p);
   }
 
   // Sabah boş kalmasın: en az 5 kedi gün başında ortada olsun

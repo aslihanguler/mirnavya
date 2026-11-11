@@ -19,13 +19,3 @@ export const FOODS: Record<FoodId, FoodDef> = {
 };
 
 export const FOOD_ORDER: FoodId[] = ['kuru', 'yas', 'tavuk', 'ton'];
-
-/** Her sabah kilere gelen mama — dost sayısı arttıkça büyür */
-export function dailyRation(friendCount: number): Record<FoodId, number> {
-  return {
-    kuru: 10 + 2 * Math.floor(friendCount / 5),
-    yas: 4 + Math.floor(friendCount / 5),
-    tavuk: 2 + Math.floor(friendCount / 8),
-    ton: 1 + Math.floor(friendCount / 8),
-  };
-}

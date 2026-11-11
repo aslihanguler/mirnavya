@@ -2,7 +2,7 @@
 
 Piksel sanatlı, sakin (cozy) bir kedi toplama oyunu. Her sabah evinden çıkıp kasabanın sokak
 kedilerini besliyorsun. Kediler mama yedikçe sana güvenir; güvenleri dolunca gelip bacağına
-sürtünür ve **Kedi Albümü**'ne katılırlar. Toplanacak 50 farklı kedi türü var.
+sürtünür ve **Kedi Albümü**'ne katılırlar. Toplanacak 80 farklı kedi türü var; 30'u Türk, Çin ve Rus mahallelerinde yaşıyor.
 
 Phaser 3 + TypeScript + Vite ile yazıldı. Tarayıcıda, masaüstünde ve (Capacitor ile) iOS/Android'de çalışır.
 Tüm grafikler ve sesler kodla üretilir: projede hiç resim veya ses dosyası yok.
@@ -22,6 +22,7 @@ terminalde görünen `Network:` adresini telefonun tarayıcısında aç.
 | `npm run dev` | Geliştirme sunucusu |
 | `npm run build` | Tip kontrolü + `dist/` klasörüne üretim derlemesi |
 | `npm run typecheck` | Sadece tip kontrolü |
+| `npm run map -- harita.png` | Kasaba haritasını (dekorlar + doğma noktaları) PNG olarak çizer |
 
 Eski telefonların kullandığı Canvas çiziciyi masaüstünde denemek için: `http://localhost:5173/?canvas`
 
@@ -38,6 +39,9 @@ Sprite önizleme sayfası (geliştirme için): `http://localhost:5173/tools/prev
 | Mama türü değiştir | Mama düğmesinin üstündeki ok | Q |
 | Çömel / kalk | "Çömel" düğmesi | C |
 | Hasta kediyi tedavi et | Yanındayken "Tedavi Et" | F |
+| Pışpış (3. seviye) | "Pışpış" düğmesi | P |
+| Bisiklete bin / in (10. seviye) | "Bisiklet" düğmesi | B |
+| Seviye ve eşyalar | Sol üstteki saat paneline dokun | |
 | Veteriner | Kliniğin kapısında "Veteriner" | Enter |
 | Kedi Albümü | Sağ üstteki pati düğmesi | E |
 | Eve gir / uyu | Kapının önünde "Eve Gir" | Enter |
@@ -47,7 +51,7 @@ Sprite önizleme sayfası (geliştirme için): `http://localhost:5173/tools/prev
 - **Gün döngüsü:** Gün 07:00'de başlar, 20:00'de hava kararır (~6 dakika). Eve girince gün biter,
   özet ekranı gelir ve ertesi sabah kiler yeniden dolar. Lambalar akşam yanar.
 - **Mama:** Kuru mama, yaş mama, haşlanmış tavuk ve ton balığı. Her kedinin sevdiği bir mama var
-  (+%60 güven). Dost sayın arttıkça günlük tayın büyür.
+  (+%60 güven). Seviyen arttıkça her sabah gelen mama artar.
 - **Güven:** Kedinin yakınına mama koy ve uzaklaş. Kedi, sen belli bir mesafedeyken mamaya gelir;
   bu mesafe kedinin çekingenliğine ve o anki güvenine bağlıdır. Yerken güven artar.
 - **Ürkme:** Kedinin yanında hızlı yürürsen veya çok yaklaşırsan "!" ile irkilip kaçar ve biraz güven kaybeder.
@@ -62,10 +66,33 @@ Sprite önizleme sayfası (geliştirme için): `http://localhost:5173/tools/prev
   iyileşmesi gerekir. Evin yanındaki **Veteriner** (çatısı yeşil artılı ev) her gün her ilaçtan 2 tane verir:
   şurup nezleye, pire damlası pireye, bandaj yaralı patiye iyi gelir. Kedi sakinken yanına gidip
   "Tedavi Et"e bas; iyileşen kedinin güveni +25 artar.
+- **Seviye ve XP:** Kedi beslemek (+5, sevdiği mamaysa +8), yeni kedi görmek (+5), tedavi (+15),
+  yeni dost (+40) ve bağ güçlendirmek (+15) XP kazandırır. Her seviyede günlük tayın büyür ve
+  hemen +3 kuru, +1 yaş mama hediye gelir. Saat paneline dokununca seviye ve eşya listesi açılır.
+- **Yardımcı eşyalar:**
+
+  | Seviye | Eşya | Etkisi |
+  | --- | --- | --- |
+  | 2 | Büyük Çanta | Aynı anda 6 mama kabı |
+  | 3 | Pışpış | Yakındaki sakin kediler merakla yaklaşır (12 sn bekleme) |
+  | 5 | Yumuşak Patik | Normal yürüyüş kedileri ürkütmez |
+  | 7 | Kedi Otu | Mama uzaktan fark edilir, güven %15 hızlı artar |
+  | 10 | Bisiklet | İki kat hızlı gezinti; gürültülü olduğu için kedilerin yanında inmek gerekir |
+  | 12 | İlk Yardım Çantası | Veteriner 3 ilaç verir, çantaya 8 tane sığar |
+  | 15 | Kedi Pusulası | Her sabah nadir kedilerin hangi bölgede olduğunu söyler |
+  | 20 | Kedi Evi | Bahçede 8 dost kedi dolaşır |
+
+- **Mahalleler:** Ana caddenin doğusunda üç mahalle var, her birinde 10'ar kedi yaşar:
+  - **Türk Mahallesi:** cumbalı evler, çeşme, çay bahçesi, simitçi. Anadolu Kedisi, Ege Kedisi, Simit,
+    Lokum, Kahve, Nazar, Çay, Vankedisi, Kilim ve efsanevi Saray Kedisi.
+  - **Çin Mahallesi:** mahalle kapısı, kıvrık çatılı evler, fenerler, bambular. Bao, Fener, Bambu, Panda,
+    Oolong, Tangyuan, Ejder Li, Yeşim, Linqing Aslanı ve efsanevi Şans Kedisi.
+  - **Rus Mahallesi:** kütük evler, huş ağaçları, kuyu, matruşka ve semaver tezgâhları. Matruşka, Boris,
+    Semaver, Rus Beyazı, Toybob, Pirojki, Kuril Bobtail, Neva Maskeli, Don Sfenksi ve efsanevi Beyaz Gece.
 - **Hafıza:** Kediler güveni günler arasında kısmen hatırlar (%60), böylece çekingen nadir kediler birkaç günde kazanılır.
-- **Nadirlik:** Yaygın (14), Az Görülen (14), Nadir (12), Çok Nadir (6), Efsanevi (4).
+- **Nadirlik:** Yaygın (23), Az Görülen (23), Nadir (18), Çok Nadir (9), Efsanevi (7).
   Daha nadir kediler belli sayıda dosta ulaşınca kasabada görünmeye başlar (2 / 6 / 14 / 24).
-- **Bölgeler:** Bahçeler, Park, Sokaklar, Pazar Meydanı, Ara Sokaklar, Liman. Her türün sevdiği
+- **Bölgeler:** Bahçeler, Park, Sokaklar, Pazar Meydanı, Ara Sokaklar, Liman ve üç mahalle. Her türün sevdiği
   bölgeler ve bazılarının saati var (ör. Bombay ve Lykoi akşamları, Khao Manee sabahları).
 
 İlerleme tarayıcının `localStorage`'ına (mobilde uygulamanın deposuna) otomatik kaydedilir.
@@ -77,16 +104,20 @@ src/
   main.ts               Phaser yapılandırması, yazı tipi yükleme
   config.ts             Sabitler (gün süresi, hızlar, piksel ölçeği)
   art/                  Kodla piksel sanatı üretimi
-    catSprite.ts          50 kediyi parçalardan + desenlerden çizen üretici
+    catSprite.ts          80 kediyi parçalardan + desenlerden çizen üretici
+    quarters.ts           Türk, Çin ve Rus mahallelerinin dekorları
     playerSprite.ts       Oyuncu karakteri
     tiles.ts, props.ts    Zemin karoları ve dekorlar (ev, ağaç, tezgâh, tekne...)
     ui.ts                 Paneller, düğmeler, ikonlar
   data/
-    cats.ts               50 kedi türü: desen, renk, şekil, bölge, sevdiği mama, karakter
-    foods.ts              Mamalar ve günlük tayın
+    cats.ts               80 kedi türü: desen, renk, şekil, bölge, sevdiği mama, karakter
+    foods.ts              Mamalar
+    health.ts             Hastalıklar ve ilaçlar
+    levels.ts             XP eğrisi, seviyeye göre günlük tayın, açılan eşyalar
   entities/
     Cat.ts                Kedi yapay zekâsı (dolaşma, ürkme, mamaya gitme, yeme, sürtünme)
-    Player.ts, FoodBowl.ts
+    Player.ts             Oyuncu ve bisiklet
+    FoodBowl.ts
   scenes/
     BootScene.ts          Tüm dokuları ve animasyonları üretir
     TitleScene.ts, GameScene.ts, UIScene.ts, AlbumScene.ts

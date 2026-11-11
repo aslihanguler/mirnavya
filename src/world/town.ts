@@ -45,6 +45,13 @@ const BLOCKS: Record<string, [number, number, number]> = {
   rock: [12, 4, 0],
   mailbox: [4, 3, 0],
   sign: [4, 3, 0],
+  cesme: [30, 10, -2],
+  cay_masasi: [20, 5, 0],
+  simitci: [26, 7, 0],
+  fener_direk: [4, 3, 0],
+  bambu: [12, 4, 0],
+  birch: [6, 4, -2],
+  kuyu: [20, 8, -1],
 };
 
 function blockFor(key: string): [number, number, number] | undefined {
@@ -84,7 +91,7 @@ export function buildTown(): Town {
   fill(30, 0, 30, 14, T.ROAD_V);
   fill(29, 16, 31, 18, T.ROAD);
   fill(29, 12, 31, 12, T.CROSS_V);
-  for (const cx of [8, 25, 36, 50]) fill(cx, 16, cx, 18, T.CROSS_H);
+  for (const cx of [8, 25, 36, 50, 70, 88]) fill(cx, 16, cx, 18, T.CROSS_H);
 
   // ——— ev ve bahçe ———
   fill(7, 8, 8, 14, T.DIRT);
@@ -109,7 +116,7 @@ export function buildTown(): Town {
   // ——— ara sokaklar, pazar, doğu sokağı ———
   fill(0, 20, 18, 31, T.COBBLE);
   fill(19, 20, 40, 31, T.PLAZA);
-  fill(41, 25, MAP_W - 1, 25, T.DIRT);
+  fill(41, 25, 59, 25, T.DIRT);
   fill(42, 21, 43, 24, T.DIRT);
 
   // ——— liman ———
@@ -122,13 +129,25 @@ export function buildTown(): Town {
   fill(37, 35, 38, 41, T.PIER);
   fill(36, 40, 39, 41, T.PIER);
 
+  // ——— yeni mahalleler ———
+  // Türk: arnavut kaldırımlı sokak
+  fill(61, 2, 77, 14, T.COBBLE);
+  // Rus: çimenlik içinde toprak yollar
+  fill(80, 9, 95, 9, T.DIRT);
+  fill(87, 10, 87, 14, T.DIRT);
+  fill(82, 7, 82, 8, T.DIRT);
+  fill(89, 7, 89, 8, T.DIRT);
+  fill(92, 11, 93, 12, T.FLOWERBED);
+  // Çin: kırmızı tuğla döşeme
+  fill(61, 20, 95, 31, T.RED_PAVE);
+
   // ——— dekorlar ———
   const props: PropPlacement[] = [];
   const add = (key: string, x: number, y: number, flip = false) => props.push({ key, x, y, flip });
 
   // kuzey sınır ağaçları
   for (let x = 14; x < 440; x += 34) add('tree' + (Math.floor(x / 34) % 3), x, 22);
-  for (let x = 548; x < 950; x += 34) add('tree' + (Math.floor(x / 34) % 3), x, 22);
+  for (let x = 548; x < MAP_W * TILE - 10; x += 34) add('tree' + (Math.floor(x / 34) % 3), x, 22);
   for (const y of [70, 150, 228]) add('tree1', 948, y);
 
   // evim
@@ -177,8 +196,52 @@ export function buildTown(): Town {
   add('sign_cat', 548, 140);
 
   // ana cadde lambaları
-  for (const x of [40, 200, 380, 600, 760, 920]) add('lamp', x, 250);
-  for (const x of [120, 280, 700, 860]) add('lamp', x, 316);
+  for (const x of [40, 200, 380, 600, 760, 920, 1040, 1200, 1360, 1504]) add('lamp', x, 250);
+  for (const x of [120, 280, 700, 860, 1150, 1290, 1440]) add('lamp', x, 316);
+
+  // Türk Mahallesi
+  add('house_ott_pink', 1008, 110);
+  add('house_ott_yellow', 1096, 110);
+  add('house_ott_blue', 1192, 110);
+  add('cesme', 1050, 200);
+  add('cay_masasi', 1150, 196);
+  add('cay_masasi', 1198, 216);
+  add('simitci', 1000, 210);
+  add('kilim_ip', 1110, 168);
+  add('flowerpot', 990, 116);
+  add('flowerpot', 1120, 116);
+
+  // Rus Mahallesi
+  add('house_izba_blue', 1312, 104);
+  add('house_izba_green', 1416, 104);
+  add('house_izba_blue', 1500, 196);
+  add('birch', 1360, 60);
+  add('birch', 1462, 76);
+  add('birch', 1294, 206);
+  add('birch', 1530, 52);
+  add('birch', 1340, 236);
+  add('kuyu', 1360, 190);
+  add('stall_matruska', 1440, 196);
+  add('stall_samovar', 1404, 236);
+  add('bench', 1290, 150);
+
+  // Çin Mahallesi
+  add('paifang', 1056, 372);
+  add('house_pagoda_green', 1168, 400);
+  add('house_pagoda_blue', 1264, 400);
+  add('house_pagoda_green', 1360, 400);
+  add('house_pagoda_blue', 1456, 400);
+  add('house_pagoda_blue', 1104, 504);
+  add('house_pagoda_green', 1296, 504);
+  add('house_pagoda_green', 1488, 504);
+  for (const x of [1216, 1312, 1408]) add('fener_direk', x, 410);
+  add('fener_direk', 1040, 470);
+  add('fener_direk', 1200, 470);
+  add('fener_direk', 1400, 470);
+  add('bambu', 984, 470);
+  add('bambu', 1520, 360);
+  add('bambu', 1184, 510);
+  add('stall_dumpling', 1392, 504);
 
   // ara sokaklar
   add('house_brown', 48, 392);
@@ -240,6 +303,11 @@ export function buildTown(): Town {
   // çarpışma kutuları
   const blockers: Blocker[] = [];
   for (const p of props) {
+    // mahalle kapısında yalnızca iki direk engeldir, altından geçilir
+    if (p.key === 'paifang') {
+      for (const px of [6, 90]) blockers.push({ x: p.x - 52 + px, y: p.y - 6, w: 8, h: 6 });
+      continue;
+    }
     const b = blockFor(p.key);
     if (!b) continue;
     const [w, h, dy] = b;
@@ -260,14 +328,25 @@ export function buildTown(): Town {
     P(13, 20, 'alley'), P(5, 20, 'alley'), P(11, 31, 'alley'), P(3, 31, 'alley'),
     P(16, 33, 'harbor'), P(26, 33, 'harbor'), P(33, 34, 'harbor'), P(44, 33, 'harbor'), P(22, 40, 'harbor'),
     P(38, 39, 'harbor'), P(8, 32, 'harbor'), P(52, 32, 'harbor'), P(23, 37, 'harbor'),
+    P(66, 15, 'street'), P(82, 19, 'street'), P(92, 15, 'street'), P(70, 33, 'harbor'), P(86, 32, 'harbor'),
+    P(62, 8, 'turk'), P(66, 9, 'turk'), P(71, 8, 'turk'), P(76, 9, 'turk'), P(64, 13, 'turk'),
+    P(69, 12, 'turk'), P(74, 12, 'turk'), P(65, 5, 'turk'), P(71, 5, 'turk'),
+    P(82, 8, 'rus'), P(86, 10, 'rus'), P(91, 8, 'rus'), P(89, 13, 'rus'), P(93, 13, 'rus'),
+    P(84, 12, 'rus'), P(85, 4, 'rus'), P(94, 5, 'rus'),
+    P(62, 24, 'cin'), P(66, 28, 'cin'), P(72, 28, 'cin'), P(78, 28, 'cin'), P(84, 28, 'cin'),
+    P(90, 28, 'cin'), P(94, 24, 'cin'), P(62, 30, 'cin'), P(70, 24, 'cin'),
   ];
 
   const homeSpots = [
     { x: tc(5), y: tc(6) }, { x: tc(11), y: tc(6) }, { x: tc(5), y: tc(11) },
     { x: tc(11), y: tc(11) }, { x: tc(10), y: tc(4) }, { x: tc(4), y: tc(4) },
+    { x: tc(6), y: tc(3) }, { x: tc(12), y: tc(3) },
   ];
 
   const zones: Town['zones'] = [
+    { zone: 'turk', rect: { x: 60 * TILE, y: 0, w: 19 * TILE, h: 15 * TILE } },
+    { zone: 'rus', rect: { x: 79 * TILE, y: 0, w: 17 * TILE, h: 15 * TILE } },
+    { zone: 'cin', rect: { x: 60 * TILE, y: 20 * TILE, w: 36 * TILE, h: 12 * TILE } },
     { zone: 'yard', rect: { x: 0, y: 0, w: 28 * TILE, h: 15 * TILE } },
     { zone: 'park', rect: { x: 33 * TILE, y: 0, w: 27 * TILE, h: 15 * TILE } },
     { zone: 'alley', rect: { x: 0, y: 20 * TILE, w: 19 * TILE, h: 12 * TILE } },

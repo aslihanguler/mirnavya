@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { CAT_H, CAT_W } from '../art/catSprite';
-import { FONT, NOISY_SPEED } from '../config';
+import { FONT } from '../config';
 import { shynessOf, type CatDef } from '../data/cats';
 import { FOODS, type FoodId } from '../data/foods';
 import { HEAL_RANGE, HEAL_TRUST_BONUS, SICK_TRUST_CAP, type AilmentId } from '../data/health';
@@ -22,6 +22,10 @@ export interface CatWorld {
   onBefriend(cat: Cat): void;
   /** Hasta kedinin güveni tavana dayandı: önce iyileştirilmeli */
   onSickCap(cat: Cat): void;
+  /** Bu hızın üstünde hareket eden oyuncu kediyi ürkütür (Yumuşak Patik ile yükselir) */
+  noisySpeed: number;
+  /** Kedi Otu: mama daha uzaktan fark edilir, güven daha hızlı artar */
+  catnip: boolean;
   hearts(x: number, y: number, count: number): void;
 }
 
@@ -60,6 +64,8 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
   private symptomT = 3 + Math.random() * 4;
   private scratchT = 0;
   private sickCapWarned = false;
+  /** Pışpış ile çağrıldıysa bu zamana kadar oyuncuya yaklaşır */
+  private calledUntil = 0;
 
   constructor(scene: Phaser.Scene, def: CatDef, x: number, y: number, opts: { trust: number; start: number; end: number; yardFriend?: boolean; zoom: number; ailment?: AilmentId }) {
     super(scene, x, y, 'cat_' + def.key, 'idle');
@@ -125,6 +131,16 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
     if (!this.ailment || !this.visible || this.alpha < 0.5) return false;
     if (['hidden', 'leave', 'flee', 'alert', 'toPlayer', 'rub'].includes(this.mode)) return false;
     return Math.hypot(p.x - this.x, p.y - this.y) < HEAL_RANGE;
+  }
+
+  /** Pışpış: sakin kedi birkaç saniye merakla oyuncuya yaklaşır */
+  call(): boolean {
+    if (!this.visible || this.yardFriend || !['idle', 'wander', 'loaf'].includes(this.mode)) return false;
+    this.calledUntil = Date.now() + 5000;
+    this.trust = Math.min(this.trustCap, this.trust + 2);
+    this.resting = false;
+    this.target = null;
+    return true;
   }
 
   heal(): void {
@@ -230,7 +246,7 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
 
   private findBowl(w: CatWorld, comfort: number): FoodBowl | null {
     let best: FoodBowl | null = null;
-    let bestD = 150 + (this.def.personality === 'obur' ? 60 : 0);
+    let bestD = (w.catnip ? 230 : 150) + (this.def.personality === 'obur' ? 60 : 0);
     for (const b of w.bowls) {
       if (b.gone || (b.claimedBy && b.claimedBy !== this)) continue;
       const d = Math.hypot(b.x - this.x, b.y - this.y);
@@ -269,7 +285,7 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
     const dx = p.x - this.x, dy = p.y - this.y;
     const d = Math.hypot(dx, dy);
     const comfort = this.comfortDist(p.crouching);
-    const noisy = p.speed > NOISY_SPEED && d < this.alertRadius && this.trust < 85;
+    const noisy = p.speed > w.noisySpeed && d < this.alertRadius && this.trust < 85;
     this.modeT += dt;
 
     if (!this.seen && d < 110) {
@@ -303,7 +319,8 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
           this.go('toPlayer');
           break;
         }
-        if (this.def.personality === 'merakli' && p.crouching && d < 100 && d > comfort * 1.2) {
+        const called = Date.now() < this.calledUntil;
+        if (((this.def.personality === 'merakli' && p.crouching) || called) && d < 120 && d > comfort * 1.2) {
           this.anim('walk');
           this.moveTo(p.x, p.y, this.walkSpeed * 0.7, comfort * 1.2);
           iconText = '?';
@@ -378,7 +395,7 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
           this.go('idle');
           break;
         }
-        if (d < comfort * 0.25 || (p.speed > NOISY_SPEED && d < 30 && this.trust < 70)) {
+        if (d < comfort * 0.25 || (p.speed > w.noisySpeed && d < 30 && this.trust < 70)) {
           this.go('flee');
           break;
         }
@@ -390,7 +407,7 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
           const food = FOODS[b.food];
           const fav = this.def.fav === b.food ? 1.6 : 1;
           const obur = this.def.personality === 'obur' ? 1.2 : 1;
-          const gain = food.value * fav * obur * (1 - 0.45 * this.shy);
+          const gain = food.value * fav * obur * (w.catnip ? 1.15 : 1) * (1 - 0.45 * this.shy);
           const cap = this.trustCap;
           if (this.ailment && this.trust + gain > cap && !this.sickCapWarned) {
             this.sickCapWarned = true;

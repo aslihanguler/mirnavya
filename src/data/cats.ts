@@ -1,12 +1,12 @@
 import type { FoodId } from './foods';
 
 export type Rarity = 1 | 2 | 3 | 4 | 5;
-export type Zone = 'yard' | 'park' | 'street' | 'market' | 'alley' | 'harbor';
+export type Zone = 'yard' | 'park' | 'street' | 'market' | 'alley' | 'harbor' | 'turk' | 'cin' | 'rus';
 export type TimePref = 'any' | 'morning' | 'day' | 'evening';
 export type Personality = 'cesur' | 'utangac' | 'tembel' | 'oyuncu' | 'merakli' | 'obur';
 export type Pattern =
   | 'solid' | 'tabby' | 'classic' | 'spotted' | 'bengal' | 'ticked' | 'bicolor' | 'tuxedo' | 'van'
-  | 'calico' | 'tortie' | 'point' | 'mitted' | 'snowshoe' | 'hairless' | 'cow' | 'roan' | 'toyger';
+  | 'calico' | 'tortie' | 'point' | 'mitted' | 'snowshoe' | 'hairless' | 'cow' | 'roan' | 'toyger' | 'panda' | 'shaded';
 
 export interface CatShape {
   ears?: 'normal' | 'big' | 'fold' | 'tuft';
@@ -71,6 +71,9 @@ export const ZONE_NAMES: Record<Zone, string> = {
   market: 'Pazar Meydanı',
   alley: 'Ara Sokaklar',
   harbor: 'Liman',
+  turk: 'Türk Mahallesi',
+  cin: 'Çin Mahallesi',
+  rus: 'Rus Mahallesi',
 };
 
 export const PERSONALITY_NAMES: Record<Personality, string> = {
@@ -302,6 +305,111 @@ export const CATS: CatDef[] = [
     desc: '"Beyaz Mücevher." Elmas gözleriyle saraylardan gelme bir şans tılsımı.',
     colors: { base: '#fcfbf8', light: '#ffffff', outline: '#9a9090', eyes: '#3a88e8', eyes2: '#e8c040' },
     zones: ['market'] },
+
+  // ——— Türk Mahallesi ———
+  { id: 51, key: 'anadolu', name: 'Anadolu Kedisi', rarity: 1, pattern: 'bicolor', overlay: 'tabby', personality: 'cesur', fav: 'kuru',
+    desc: 'Anadolu\'nun binlerce yıllık sokak kedisi. Sağlam, akıllı ve her yere uyum sağlar.',
+    colors: { base: '#9a7450', dark: '#4e3826', eyes: '#a8c848' }, zones: ['turk'] },
+  { id: 52, key: 'ege', name: 'Ege Kedisi', rarity: 1, pattern: 'bicolor', personality: 'oyuncu', fav: 'ton',
+    desc: 'Balıkçı köylerinin neşeli kedisi. Kıyıya yanaşan her tekneyi karşılar.',
+    colors: { base: '#7c8290', eyes: '#e8c050' }, zones: ['turk'] },
+  { id: 53, key: 'simit', name: 'Simit', rarity: 1, pattern: 'ticked', personality: 'obur', fav: 'kuru',
+    desc: 'Susamlı simit renginde. Simitçi tezgâhının bir numaralı müşterisi.',
+    colors: { base: '#d8a058', dark: '#9a6428', light: '#f4dcae', eyes: '#d8b040' }, zones: ['turk'] },
+  { id: 54, key: 'lokum', name: 'Lokum', rarity: 2, pattern: 'solid', personality: 'tembel', fav: 'yas',
+    desc: 'Pembe-krem tüyleriyle bir parça gül lokumu. Yumuşak bir minder görünce dayanamaz.',
+    colors: { base: '#f6dcc8', light: '#fff0e4', outline: '#a08a7a', eyes: '#e88a6a' },
+    shape: { hair: 'long', tail: 'fluffy' }, zones: ['turk'] },
+  { id: 55, key: 'kahve', name: 'Kahve', rarity: 2, pattern: 'classic', personality: 'merakli', fav: 'tavuk',
+    desc: 'Türk kahvesi kadar koyu, fincan falı kadar gizemli girdapları var.',
+    colors: { base: '#7a5236', dark: '#3a2214', light: '#c89c78', eyes: '#e8b040' }, zones: ['turk'] },
+  { id: 56, key: 'nazar', name: 'Nazar', rarity: 2, pattern: 'solid', personality: 'utangac', fav: 'ton', time: 'evening',
+    desc: 'Mavi gözleri nazar boncuğu gibi parlar. Kötü şansı kovduğuna inanılır.',
+    colors: { base: BLACK, light: '#3e3946', outline: BLACK_OUT, eyes: '#4ab0f0', nose: '#4a3a40' }, zones: ['turk'] },
+  { id: 57, key: 'cay', name: 'Çay', rarity: 3, pattern: 'tabby', personality: 'obur', fav: 'tavuk',
+    desc: 'İnce belli bardaktaki demli çay renginde. Çay bahçesinin müdavimi.',
+    colors: { base: '#c8502a', dark: '#7a2a12', light: '#f0b890', eyes: '#e8b040' }, zones: ['turk'] },
+  { id: 58, key: 'vankedisi', name: 'Vankedisi', rarity: 3, pattern: 'solid', personality: 'utangac', fav: 'ton',
+    desc: 'Bembeyaz Van kedisi. Gözlerinden biri göl mavisi, diğeri kehribar.',
+    colors: { base: '#fbf8f2', light: '#ffffff', outline: '#9a8e88', eyes: '#3a88e8', eyes2: '#e8b040' },
+    shape: { hair: 'long', tail: 'fluffy' }, zones: ['turk'] },
+  { id: 59, key: 'kilim', name: 'Kilim', rarity: 4, pattern: 'tortie', personality: 'tembel', fav: 'yas',
+    desc: 'Tüyleri el dokuması bir kilim gibi desen desen. Halıcının gözdesi.',
+    colors: { base: '#c8602a', dark: '#3a2a3a', eyes: '#e8a040' },
+    shape: { hair: 'long', tail: 'fluffy' }, zones: ['turk'] },
+  { id: 60, key: 'saray', name: 'Saray Kedisi', rarity: 5, pattern: 'point', personality: 'cesur', fav: 'ton',
+    desc: 'Saray bahçelerinden gelme altın kulaklı bir efsane. Yalnızca sabırlı olanlara görünür.',
+    colors: { base: '#fbf4e4', point: '#c89a3a', eyes: '#4a98e8' },
+    shape: { hair: 'long', tail: 'fluffy', ears: 'tuft' }, zones: ['turk'] },
+
+  // ——— Çin Mahallesi ———
+  { id: 61, key: 'bao', name: 'Bao', rarity: 1, pattern: 'bicolor', personality: 'obur', fav: 'yas',
+    desc: 'Buharda pişmiş çörek gibi yumuk yumuk. Tezgâhtan mantı aşırmakla ünlü.',
+    colors: { base: '#e8923c', dark: '#b45a1e', eyes: '#e8b040' }, shape: { size: 'big' }, zones: ['cin'] },
+  { id: 62, key: 'fener', name: 'Fener', rarity: 1, pattern: 'tabby', personality: 'oyuncu', fav: 'tavuk',
+    desc: 'Kırmızı fenerlerin ışığında gölgesiyle oyun oynamaya bayılır.',
+    colors: { base: '#e8a03c', dark: '#a85818', light: '#f8dcaa', eyes: '#78c060' }, zones: ['cin'] },
+  { id: 63, key: 'bambu', name: 'Bambu', rarity: 1, pattern: 'spotted', personality: 'utangac', fav: 'kuru',
+    desc: 'Bambu sazlıklarında saklambaç ustası. Gümüşi benekleri gölgeye karışır.',
+    colors: { base: '#b8bcb0', dark: '#4a5040', light: '#e4e8dc', eyes: '#88c840' }, zones: ['cin'] },
+  { id: 64, key: 'panda', name: 'Panda', rarity: 2, pattern: 'panda', personality: 'tembel', fav: 'yas',
+    desc: 'Göz çevresindeki kara lekeler yüzünden herkes ona Panda der. Bambu yemez, mamayı sever.',
+    colors: { base: '#f6f3ec', dark: BLACK, outline: '#5a5258', eyes: '#e8c050' }, zones: ['cin'] },
+  { id: 65, key: 'oolong', name: 'Oolong', rarity: 2, pattern: 'ticked', personality: 'merakli', fav: 'ton',
+    desc: 'Çay dükkânının kedisi. Yaprak çayının kokusunu sokağın başından alır.',
+    colors: { base: '#9a6a3a', dark: '#5a3a1a', light: '#d8b488', eyes: '#c8b040' }, zones: ['cin'] },
+  { id: 66, key: 'tangyuan', name: 'Tangyuan', rarity: 2, pattern: 'solid', personality: 'oyuncu', fav: 'yas',
+    desc: 'Pirinç topu tatlısı gibi yuvarlak ve bembeyaz. Kısa bacaklarıyla yuvarlanır gibi yürür.',
+    colors: { base: '#fbf6f0', light: '#ffffff', outline: '#a09088', eyes: '#70b4ec' },
+    shape: { legs: 'short' }, zones: ['cin'] },
+  { id: 67, key: 'ejder', name: 'Ejder Li', rarity: 3, pattern: 'tabby', personality: 'cesur', fav: 'tavuk',
+    desc: 'Çin\'in kadim Li Hua kedisi. Altın-kahve çizgileriyle küçük bir ejder kadar heybetli.',
+    colors: { base: '#a88050', dark: '#3e2a14', light: '#dcc8a0', eyes: '#a8c838' }, shape: { size: 'big' }, zones: ['cin'] },
+  { id: 68, key: 'yesim', name: 'Yeşim', rarity: 3, pattern: 'solid', personality: 'utangac', fav: 'ton',
+    desc: 'Gümüş tüyleri ve yeşim taşı gibi parlayan gözleriyle bahçelerin sessiz bekçisi.',
+    colors: { base: '#a0a8b0', light: '#bcc4cc', eyes: '#38d088' }, zones: ['cin'] },
+  { id: 69, key: 'linqing', name: 'Linqing Aslanı', rarity: 4, pattern: 'solid', personality: 'tembel', fav: 'yas',
+    desc: 'Kanal kenarındaki Linqing şehrinin aslan yeleli, farklı gözlü beyaz kedisi.',
+    colors: { base: '#faf6ee', light: '#ffffff', outline: '#9a8e88', eyes: '#e8b040', eyes2: '#4a98e8' },
+    shape: { hair: 'long', tail: 'fluffy', ears: 'tuft', size: 'big' }, zones: ['cin'] },
+  { id: 70, key: 'sans', name: 'Şans Kedisi', rarity: 5, pattern: 'calico', personality: 'merakli', fav: 'ton',
+    desc: 'Altın tüylü, kırmızı lekeli uğur kedisi. Gördüğün gün bolluk getirir derler.',
+    colors: { base: '#f0c040', dark: '#c8302a', eyes: '#e8b040' }, zones: ['cin'] },
+
+  // ——— Rus Mahallesi ———
+  { id: 71, key: 'matruska', name: 'Matruşka', rarity: 1, pattern: 'calico', personality: 'merakli', fav: 'kuru',
+    desc: 'Rengârenk lekeleri matruşka bebeklerinin boyalarını andırır.',
+    colors: { base: '#e8923c', dark: BLACK, eyes: '#88c848' }, zones: ['rus'] },
+  { id: 72, key: 'boris', name: 'Boris', rarity: 1, pattern: 'tabby', personality: 'tembel', fav: 'kuru',
+    desc: 'Kocaman, kalın tüylü ve ağırbaşlı. Pencere önündeki semaverin yanından ayrılmaz.',
+    colors: { base: '#8a8e96', dark: '#3e4048', light: '#c4c8cc', eyes: '#e8c050' }, shape: { size: 'big' }, zones: ['rus'] },
+  { id: 73, key: 'semaver', name: 'Semaver', rarity: 1, pattern: 'bicolor', personality: 'obur', fav: 'yas',
+    desc: 'Semaver çayı demlenirken hep oradadır; birinin bir şey düşürmesini bekler.',
+    colors: { base: '#e8923c', eyes: '#e8b040' }, zones: ['rus'] },
+  { id: 74, key: 'rusbeyazi', name: 'Rus Beyazı', rarity: 2, pattern: 'solid', personality: 'utangac', fav: 'tavuk',
+    desc: 'Kar kadar beyaz tüyleri ve zümrüt gözleriyle Rus Mavisi\'nin akrabası.',
+    colors: { base: '#f4f4f6', light: '#ffffff', outline: '#8a8a96', eyes: '#58c868' }, zones: ['rus'] },
+  { id: 75, key: 'toybob', name: 'Toybob', rarity: 2, pattern: 'point', personality: 'oyuncu', fav: 'yas',
+    desc: 'Avuç içi kadar minik, ponpon kuyruklu. Oyuncak sanılır ama koca yüreklidir.',
+    colors: { base: '#f0e4cc', point: '#4a3428', eyes: '#4a98e8' }, shape: { tail: 'bob' }, zones: ['rus'] },
+  { id: 76, key: 'pirojki', name: 'Pirojki', rarity: 2, pattern: 'tabby', personality: 'obur', fav: 'tavuk',
+    desc: 'Fırından yeni çıkmış börek renginde. Fırıncının kapısında nöbet tutar.',
+    colors: { base: '#e8c48a', dark: '#b8844a', light: '#f8e4c0', eyes: '#e8a848' }, zones: ['rus'] },
+  { id: 77, key: 'kuril', name: 'Kuril Bobtail', rarity: 3, pattern: 'tabby', personality: 'cesur', fav: 'ton',
+    desc: 'Kuril adalarının balıkçı kedisi. Ponpon kuyruğuyla usta bir avcı.',
+    colors: { base: '#a08060', dark: '#4a3424', light: '#dcc8a8', eyes: '#c8c040' }, shape: { tail: 'bob' }, zones: ['rus'] },
+  { id: 78, key: 'neva', name: 'Neva Maskeli', rarity: 3, pattern: 'point', personality: 'merakli', fav: 'yas',
+    desc: 'Neva kıyısından gelen maskeli, uzun tüylü bir kedi. Mavi gözleri buz gibi parlar.',
+    colors: { base: '#f4ecdc', point: '#6a5a50', eyes: '#3a88e0' },
+    shape: { hair: 'long', tail: 'fluffy' }, zones: ['rus'] },
+  { id: 79, key: 'donskoy', name: 'Don Sfenksi', rarity: 4, pattern: 'hairless', personality: 'merakli', fav: 'ton', time: 'day',
+    desc: 'Don nehri boylarından gelen tüysüz kedi. Kırış kırış derisiyle sıcacık bir sarılma ustası.',
+    colors: { base: '#d8b0a8', dark: '#a88078', light: '#ecc8c0', eyes: '#a8c848', nose: '#c8848c' },
+    shape: { ears: 'big', hair: 'none' }, zones: ['rus'] },
+  { id: 80, key: 'beyazgece', name: 'Beyaz Gece', rarity: 5, pattern: 'shaded', personality: 'utangac', fav: 'ton', time: 'evening',
+    desc: 'Kuzeyin beyaz gecelerinde belirir. Gümüş uçlu tüyleri akşam ışığında parlar.',
+    colors: { base: '#eef0f2', dark: '#7a808a', outline: '#7a7a86', eyes: '#38c878' },
+    shape: { hair: 'long', tail: 'fluffy' }, zones: ['rus'] },
 ];
 
 export const CAT_BY_KEY: Record<string, CatDef> = Object.fromEntries(CATS.map((c) => [c.key, c]));

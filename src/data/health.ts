@@ -36,6 +36,11 @@ export const REMEDY_ORDER: RemedyId[] = ['surup', 'damla', 'bandaj'];
 export const VET_DAILY = 2;
 export const MEDKIT_MAX = 5;
 
+/** İlk Yardım Çantası (12. seviye) ile veteriner daha çok verir, çantaya daha çok sığar */
+export function medkitLimits(bigKit: boolean): { daily: number; max: number } {
+  return bigKit ? { daily: 3, max: 8 } : { daily: VET_DAILY, max: MEDKIT_MAX };
+}
+
 /** Hasta kedi iyileşmeden bu güvenin üstüne çıkmaz (yani dost olmaz) */
 export const SICK_TRUST_CAP = 70;
 export const HEAL_TRUST_BONUS = 25;

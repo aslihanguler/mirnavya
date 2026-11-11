@@ -293,6 +293,26 @@ function furColor(c: Cell, def: CatDef, m: Metrics): string {
       if (W) out = mix(base, '#4e4044', 0.4);
       break;
     }
+    case 'panda': {
+      // beyaz kedi; kara kulaklar, göz lekeleri, bacaklar ve omuz kuşağı
+      out = W ? WHITE : base;
+      if (isEars) out = dark;
+      if (isHead && ly >= 1 && ly <= 2 && ((lx >= 1 && lx <= 3) || (lx >= 5 && lx <= 7))) out = dark;
+      if (isLeg) out = dark;
+      if (isBody && !W && lx >= m.w - 6 && lx <= m.w - 4) out = dark;
+      if (isTail && ly <= 1) out = dark;
+      break;
+    }
+    case 'shaded': {
+      // gümüş uçlu (chinchilla): sırt ve kuyruk uçları koyu, alt kısım açık
+      out = W ? WHITE : base;
+      if (isBody && !W && ly <= 1) out = mix(base, dark, 0.5);
+      else if (isBody && !W && ly === 2 && hash2(lx, ly, seed) > 0.5) out = mix(base, dark, 0.3);
+      if (isHead && ly === 0) out = mix(base, dark, 0.4);
+      if (isEars && ch === 'H') out = mix(base, dark, 0.5);
+      if (isTail) out = mix(base, dark, ly <= 2 ? 0.6 : 0.3);
+      break;
+    }
     case 'toyger': {
       if (isBody && !W) out = lx % 3 === 0 ? dark : lx % 3 === 1 && ly >= 2 ? mix(base, dark, 0.35) : base;
       else out = tabby();
@@ -311,6 +331,7 @@ function cellColor(c: Cell, def: CatDef, m: Metrics): string {
       return col.outline ?? darken(col.base, 0.62);
     case 'I': {
       if (pointish) return mix(col.point ?? col.base, PINK, 0.35);
+      if (def.pattern === 'panda') return mix(col.dark ?? '#2f2b35', PINK, 0.2);
       if (luma(col.base) < 70) return '#b06a74';
       return PINK;
     }

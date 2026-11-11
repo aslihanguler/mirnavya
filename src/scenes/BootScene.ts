@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { CAT_FRAMES, CAT_H, CAT_W, renderCatSheet } from '../art/catSprite';
 import { PixelCanvas } from '../art/pixel';
-import { PLAYER_FRAMES, PLAYER_H, PLAYER_W, renderPlayerSheet } from '../art/playerSprite';
+import { BIKE_FRAMES, BIKE_H, BIKE_W, PLAYER_FRAMES, PLAYER_H, PLAYER_W, renderBikeSheet, renderPlayerSheet } from '../art/playerSprite';
 import { renderProps } from '../art/props';
+import { renderQuarterProps } from '../art/quarters';
 import { renderTileset, TILE, TILE_COUNT } from '../art/tiles';
 import { renderUi } from '../art/ui';
 import { CATS } from '../data/cats';
@@ -43,6 +44,7 @@ export class BootScene extends Phaser.Scene {
     for (let i = 0; i < TILE_COUNT; i++) tilesetRef.tex?.add('t' + i, 0, i * TILE, 0, TILE, TILE);
 
     addSheet(this, 'player', renderPlayerSheet(), PLAYER_W, PLAYER_H, PLAYER_FRAMES);
+    addSheet(this, 'bike', renderBikeSheet(), BIKE_W, BIKE_H, BIKE_FRAMES);
     for (const def of CATS) {
       const sheet = renderCatSheet(def);
       addSheet(this, 'cat_' + def.key, sheet, CAT_W, CAT_H, CAT_FRAMES);
@@ -50,7 +52,7 @@ export class BootScene extends Phaser.Scene {
       sheet.recolor(() => '#6a5a6a');
       addSheet(this, 'sil_' + def.key, sheet, CAT_W, CAT_H, CAT_FRAMES);
     }
-    for (const [k, pc] of Object.entries(renderProps())) this.textures.addCanvas(k, pc.toCanvas());
+    for (const [k, pc] of Object.entries({ ...renderProps(), ...renderQuarterProps() })) this.textures.addCanvas(k, pc.toCanvas());
     for (const [k, pc] of Object.entries(renderUi())) this.textures.addCanvas(k, pc.toCanvas());
     glowTexture(this);
 

@@ -22,9 +22,10 @@ export const T = {
   COBBLE: 15,
   FLOWERBED: 16,
   GRASS3: 17,
+  RED_PAVE: 18,
 } as const;
 
-export const TILE_COUNT = 18;
+export const TILE_COUNT = 19;
 export const COLLIDE_TILES = [T.WATER, T.WATER_EDGE];
 
 function speckle(pc: PixelCanvas, ox: number, rng: Rng, n: number, colors: string[]): void {
@@ -192,6 +193,18 @@ export function renderTileset(): PixelCanvas {
       pc.px(x + 1, y, c); pc.px(x, y + 1, c); pc.px(x + 2, y + 1, c); pc.px(x + 1, y + 2, c);
       pc.px(x + 1, y + 1, '#fff4a0');
     }
+  }
+
+  // Çin mahallesi: kırmızımsı tuğla döşeme
+  {
+    const ox = o(T.RED_PAVE);
+    pc.rect(ox, 0, TILE, TILE, '#b8705a');
+    for (let y = 0; y < 16; y += 4) {
+      pc.hline(ox, ox + 15, y, '#94523e');
+      const shift = (y / 4) % 2 === 0 ? 0 : 4;
+      for (let x = shift; x < 16; x += 8) pc.vline(ox + x, y, y + 3, '#94523e');
+    }
+    for (const [x, y] of [[2, 1], [10, 5], [6, 9], [13, 13]]) pc.px(ox + x, y, '#cc8a72');
   }
   return pc;
 }

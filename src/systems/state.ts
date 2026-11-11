@@ -15,6 +15,9 @@ export const runtime = {
   tint: 0xffffff,
   locked: false,
   nearVet: false,
+  riding: false,
+  /** Pışpış'ın tekrar kullanılabilmesine kalan saniye */
+  callCooldown: 0,
   /** Yakındaki tedavi edilebilir hasta kedi (yoksa null) */
   heal: null as null | { name: string; remedy: RemedyId; has: boolean },
 };

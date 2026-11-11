@@ -230,7 +230,7 @@ function fountain(): PixelCanvas {
   return pc;
 }
 
-function stall(awning: string, goods: 'fish' | 'fruit' | 'flower' | 'bread'): PixelCanvas {
+function stall(awning: string, goods: 'fish' | 'fruit' | 'flower' | 'bread' | 'dumpling' | 'matruska' | 'samovar'): PixelCanvas {
   const pc = new PixelCanvas(42, 38);
   pc.rect(3, 10, 2, 26, '#8a5a34');
   pc.rect(37, 10, 2, 26, '#8a5a34');
@@ -248,6 +248,24 @@ function stall(awning: string, goods: 'fish' | 'fruit' | 'flower' | 'bread'): Pi
     } else if (goods === 'flower') {
       const c = rng.pick(['#f05a8a', '#f8d050', '#b47ae0', '#ffffff']);
       pc.vline(x + 1, y, y + 2, '#4f8a3e'); pc.px(x + 1, y - 1, c); pc.px(x, y, c); pc.px(x + 2, y, c);
+    } else if (goods === 'dumpling') {
+      // bambu buhar sepetleri, üstte mantılar
+      if (i % 2 === 0) {
+        pc.rect(x, y - 1, 7, 4, '#c8a060');
+        pc.hline(x, x + 6, y, '#a8803a');
+        pc.px(x + 2, y - 2, '#f8f0e0'); pc.px(x + 4, y - 2, '#f8f0e0');
+      }
+    } else if (goods === 'matruska') {
+      const c = ['#d83a3a', '#3a6ab8', '#e8a030'][i % 3];
+      pc.ellipse(x + 1.5, y + 1, 1.6, 2.2, c);
+      pc.px(x + 1, y - 1, '#f6d8c0'); pc.px(x + 2, y - 1, '#f6d8c0');
+    } else if (goods === 'samovar') {
+      if (i % 3 === 0) {
+        pc.rect(x + 1, y - 3, 4, 5, '#d8a040');
+        pc.rect(x + 2, y - 4, 2, 1, '#a87020');
+        pc.px(x + 5, y - 1, '#a87020');
+        pc.px(x + 2, y - 2, '#f8e0a0');
+      }
     } else {
       pc.ellipse(x + 2, y + 1.5, 2, 1.5, '#d8a050'); pc.px(x + 1, y + 1, '#f0c878');
     }
@@ -373,6 +391,9 @@ export function renderProps(): Record<string, PixelCanvas> {
     stall_fruit: stall('#e8604a', 'fruit'),
     stall_flower: stall('#c86aa8', 'flower'),
     stall_bread: stall('#e0a030', 'bread'),
+    stall_dumpling: stall('#c83a2a', 'dumpling'),
+    stall_matruska: stall('#3a6ab8', 'matruska'),
+    stall_samovar: stall('#d8a040', 'samovar'),
     boat: boat(),
     pond: pond(),
     rock: rock(),

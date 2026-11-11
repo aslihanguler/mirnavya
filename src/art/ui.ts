@@ -108,6 +108,27 @@ const ICONS: Record<string, { rows: string[]; pal: Record<string, string> }> = {
       'OwwwgggwwwO', 'OwwwgggwwwO', '.OwwwwwwwO.', '..OOOOOOO..'],
     pal: { O: OUT, w: '#fff8ec', g: '#3aa060' },
   },
+  // seviyeyle açılan eşyalar
+  u_canta: {
+    rows: ['...OOOOO...', '..O.....O..', '.OOOOOOOOO.', 'OkkkkkkkkkO', 'OkkkkykkkkO', 'OkkkkkkkkkO', 'OkkkkkkkkkO', '.OOOOOOOOO.'],
+    pal: { O: OUT, k: '#c8904a', y: '#f0d050' },
+  },
+  u_pispis: {
+    rows: ['..O...O....', '...O...O...', 'O...O...O..', 'O...O...O..', 'O...O...O..', '...O...O...', '..O...O....'],
+    pal: { O: '#6a5a6a' },
+  },
+  u_patik: {
+    rows: ['.....OOO...', '....OpppO..', '....OpppO..', '.OOOOpppO..', 'OppppppppO.', 'OppwppppppO', '.OOOOOOOOO.'],
+    pal: { O: OUT, p: '#f6a6b4', w: '#ffffff' },
+  },
+  u_kediotu: {
+    rows: ['......OO...', '....OOggO..', '...OgggggO.', '..OgggwggO.', '.OgggwgggO.', '.OggwgggO..', '.OgwgggO...', '..OwOOO....', '.OO........'],
+    pal: { O: OUT, g: '#6ab84a', w: '#a8e080' },
+  },
+  u_pusula: {
+    rows: ['..OOOOOOO..', '.OwwwrwwwO.', 'OwwwwrwwwwO', 'OwwwrrrwwwO', 'OwwwwOwwwwO', 'OwwwbbbwwwO', 'OwwwwbwwwwO', '.OwwwbwwwO.', '..OOOOOOO..'],
+    pal: { O: OUT, w: '#fff8ec', r: '#e8506a', b: '#4a6aa0' },
+  },
   bubble: {
     rows: ['.OOOOOOO.', 'OwwwwwwwO', 'OwwwwwwwO', 'OwwwwwwwO', 'OwwwwwwwO', '.OOOwOOO.', '...OwO...', '....O....'],
     pal: { O: OUT, w: '#fff8ec' },

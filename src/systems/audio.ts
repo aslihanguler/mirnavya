@@ -137,6 +137,12 @@ class AudioEngine {
     lfo.stop(t + 2.3);
   }
 
+  /** "Pış pış pış": üç kısa, tıslamalı fısıltı */
+  pispis(): void {
+    if (!this.ok) return;
+    for (let i = 0; i < 3; i++) window.setTimeout(() => this.noise(0.09, 0.09, 5200, 'highpass'), i * 150);
+  }
+
   sneeze(): void {
     if (!this.ok) return;
     this.tone(900, 0.08, 'triangle', 0.08, 0, 1400);

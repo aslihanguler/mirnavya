@@ -1,6 +1,7 @@
 import { CATS } from '../data/cats';
-import { dailyRation, type FoodId } from '../data/foods';
+import type { FoodId } from '../data/foods';
 import type { RemedyId } from '../data/health';
+import { dailyRation, hasUnlock, levelInfo, type UnlockId } from '../data/levels';
 
 const KEY = 'kedi-kasabasi-save-v1';
 
@@ -29,6 +30,8 @@ export interface SaveData {
   /** Tür başına iyileştirme sayısı */
   healed: Record<string, number>;
   totalHealed: number;
+  /** Toplam tecrübe puanı (seviye bundan hesaplanır) */
+  xp: number;
   hints: Record<string, boolean>;
   settings: { sound: boolean; music: boolean };
 }
@@ -41,12 +44,13 @@ function fresh(): SaveData {
     seen: {},
     trust: {},
     fed: {},
-    pantry: dailyRation(0),
+    pantry: dailyRation(1),
     totalFed: 0,
     medkit: { surup: 0, damla: 0, bandaj: 0 },
     vetDay: 0,
     healed: {},
     totalHealed: 0,
+    xp: 0,
     hints: {},
     settings: { sound: true, music: true },
   };
@@ -67,6 +71,11 @@ class SaveManager {
         settings: { ...base.settings, ...(parsed.settings ?? {}) },
         medkit: { ...base.medkit, ...(parsed.medkit ?? {}) },
       };
+      // seviye sisteminden önceki kayıtlar: eski ilerlemeden XP hesapla
+      if (parsed.xp === undefined) {
+        const d = this.data;
+        d.xp = Object.keys(d.friends).length * 40 + d.totalFed * 5 + d.totalHealed * 15 + Object.keys(d.seen).length * 5;
+      }
       return true;
     } catch {
       return false;
@@ -121,10 +130,26 @@ class SaveManager {
     return true;
   }
 
-  /** Yeni güne geç: kileri doldur */
+  get level(): number {
+    return levelInfo(this.data.xp).level;
+  }
+
+  has(id: UnlockId): boolean {
+    return hasUnlock(this.level, id);
+  }
+
+  /** XP ekler; seviye atladıysa yeni seviyeyi döndürür */
+  addXp(n: number): number | null {
+    const before = this.level;
+    this.data.xp += n;
+    const after = this.level;
+    return after > before ? after : null;
+  }
+
+  /** Yeni güne geç: kileri seviyeye göre doldur */
   nextDay(): void {
     this.data.day++;
-    const ration = dailyRation(this.friendCount);
+    const ration = dailyRation(this.level);
     for (const k of Object.keys(ration) as FoodId[]) this.data.pantry[k] = Math.max(this.data.pantry[k] ?? 0, ration[k]);
   }
 

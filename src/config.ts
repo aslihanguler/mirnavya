@@ -1,6 +1,7 @@
 export const FONT = '"Pixelify Sans", monospace';
 
-export const MAP_W = 60;
+/** 60 karo eski kasaba + 36 karo yeni mahalleler (Türk, Rus, Çin) */
+export const MAP_W = 96;
 export const MAP_H = 44;
 
 /** Günün dakika cinsinden başlangıç/bitiş saatleri */
@@ -11,9 +12,11 @@ export const DAY_FORCE_END = 20 * 60 + 45;
 /** Gerçek saniye başına oyun dakikası (~6 dakikalık bir gün) */
 export const GAME_MIN_PER_SEC = 2.2;
 
-export const SPEED = { sneak: 26, walk: 56 };
+export const SPEED = { sneak: 26, walk: 56, bike: 112, bikeSlow: 64 };
 /** Bu hızın üstünde hareket eden oyuncu, çekingen kedileri ürkütür */
 export const NOISY_SPEED = 36;
+/** Yumuşak Patik ile: normal yürüyüş artık sessiz, bisiklet hâlâ gürültülü */
+export const NOISY_SPEED_PATIK = 62;
 
 export const MAX_BOWLS = 4;
 
