@@ -14,6 +14,12 @@ export interface CatShape {
   tail?: 'normal' | 'fluffy' | 'bob' | 'none';
   legs?: 'normal' | 'short' | 'long';
   size?: 'normal' | 'big';
+  /** Vücut tipi: ince uzun ya da tombul yanaklı */
+  build?: 'slim' | 'chubby';
+  /** Aslan yelesi */
+  mane?: boolean;
+  /** Beyaz tüyde susam benekleri */
+  sesame?: boolean;
   flatFace?: boolean;
 }
 
@@ -27,6 +33,7 @@ export interface CatColors {
   eyes2?: string;
   nose?: string;
   outline?: string;
+  mane?: string;
 }
 
 export interface CatDef {
@@ -111,8 +118,8 @@ export const CATS: CatDef[] = [
     zones: ['alley', 'street'] },
   { id: 4, key: 'pamuk', name: 'Pamuk', rarity: 1, pattern: 'solid', personality: 'tembel', fav: 'yas',
     desc: 'Bembeyaz ve tertemiz. Güneşli pervazlarda uyumayı çok sever.',
-    colors: { base: '#f6f3ec', light: '#ffffff', outline: '#8a7c76', eyes: '#70b4ec' },
-    zones: ['yard', 'street'] },
+    colors: { base: '#fdf6ea', light: '#ffffff', outline: '#a08878', eyes: '#70b4ec' },
+    shape: { build: 'chubby' }, zones: ['yard', 'street'] },
   { id: 5, key: 'duman', name: 'Duman', rarity: 1, pattern: 'solid', personality: 'utangac', fav: 'kuru',
     desc: 'Sessiz adımlarla dolaşan gri bir gölge. Bir an oradadır, bir an yok.',
     colors: { base: '#8e9099', light: '#a8aab2', eyes: '#e8b848' },
@@ -158,18 +165,18 @@ export const CATS: CatDef[] = [
   { id: 15, key: 'siyam', name: 'Siyam', rarity: 2, pattern: 'point', personality: 'merakli', fav: 'yas',
     desc: 'Mavi gözleri ve konuşkan doğasıyla ünlü. Seninle sohbet etmeye bayılır.',
     colors: { base: '#f2e8d4', point: '#4a3428', eyes: '#4a98e8' },
-    zones: ['market', 'street'] },
+    shape: { build: 'slim' }, zones: ['market', 'street'] },
   { id: 16, key: 'british', name: 'British Shorthair', rarity: 2, pattern: 'solid', personality: 'tembel', fav: 'kuru',
     desc: 'Tombul yanaklı, ağırbaşlı bir İngiliz. Çay saatini asla kaçırmaz.',
     colors: { base: '#7f8898', light: '#939cab', eyes: '#e89a30' },
-    shape: { size: 'big' }, zones: ['yard', 'street'] },
+    shape: { build: 'chubby', size: 'big' }, zones: ['yard', 'street'] },
   { id: 17, key: 'scottish', name: 'Scottish Fold', rarity: 2, pattern: 'tabby', personality: 'tembel', fav: 'yas',
     desc: 'Katlanmış kulaklarıyla küçük bir baykuşa benzer.',
     colors: { base: '#b9bdc6', dark: '#5a5d66', light: '#e4e6ea', eyes: '#e8a848' },
     shape: { ears: 'fold' }, zones: ['yard', 'market'] },
   { id: 18, key: 'iran', name: 'İran Kedisi', rarity: 2, pattern: 'solid', personality: 'tembel', fav: 'ton',
     desc: 'Uzun ipeksi tüyler, basık burun ve kraliyet tavırları.',
-    colors: { base: '#f4ecdc', light: '#fffaf0', outline: '#9a8a7a', eyes: '#e88a30' },
+    colors: { base: '#f0dfc0', light: '#fffaf0', outline: '#9a8a7a', eyes: '#e88a30' },
     shape: { hair: 'long', tail: 'fluffy', flatFace: true }, zones: ['yard'] },
   { id: 19, key: 'rusmavisi', name: 'Rus Mavisi', rarity: 2, pattern: 'solid', personality: 'utangac', fav: 'tavuk',
     desc: 'Gümüşi mavi tüyleri ve zümrüt gözleriyle çekingen bir asil.',
@@ -178,7 +185,7 @@ export const CATS: CatDef[] = [
   { id: 20, key: 'habes', name: 'Habeş', rarity: 2, pattern: 'ticked', personality: 'oyuncu', fav: 'tavuk',
     desc: 'Antik Mısır heykellerinden fırlamış gibi. Enerjisi hiç bitmez.',
     colors: { base: '#c27c44', dark: '#7a4420', light: '#e8c49a', eyes: '#d8b040' },
-    shape: { ears: 'big' }, zones: ['park', 'street'] },
+    shape: { build: 'slim', ears: 'big' }, zones: ['park', 'street'] },
   { id: 21, key: 'amerikan', name: 'Amerikan Kısa Tüylü', rarity: 2, pattern: 'classic', personality: 'cesur', fav: 'kuru',
     desc: 'Gümüş girdap desenli, dost canlısı bir avcı.',
     colors: { base: '#c4c8d0', dark: '#3e4048', light: '#e8eaee', eyes: '#78c060' },
@@ -186,7 +193,7 @@ export const CATS: CatDef[] = [
   { id: 22, key: 'exotic', name: 'Exotic Shorthair', rarity: 2, pattern: 'solid', personality: 'tembel', fav: 'yas',
     desc: 'İran kedisinin kısa tüylü, peluş oyuncak gibi kuzeni.',
     colors: { base: '#f0b060', light: '#f8d8a0', eyes: '#e88a30' },
-    shape: { flatFace: true }, zones: ['yard', 'market'] },
+    shape: { build: 'chubby', flatFace: true }, zones: ['yard', 'market'] },
   { id: 23, key: 'burma', name: 'Burma', rarity: 2, pattern: 'solid', personality: 'merakli', fav: 'tavuk',
     desc: 'Saten gibi kahverengi tüyler, altın gözler. İnsanlara bayılır.',
     colors: { base: '#5e3e2c', light: '#7a5440', outline: '#241610', eyes: '#e8c040' },
@@ -210,13 +217,13 @@ export const CATS: CatDef[] = [
   { id: 28, key: 'oriental', name: 'Oriental', rarity: 2, pattern: 'solid', personality: 'merakli', fav: 'tavuk',
     desc: 'Kocaman kulaklar, ince bir beden ve bitmeyen bir merak.',
     colors: { base: '#5a3a2c', light: '#6e4a38', outline: '#22140e', eyes: '#70c850' },
-    shape: { ears: 'big' }, zones: ['market', 'street'] },
+    shape: { build: 'slim', ears: 'big' }, zones: ['market', 'street'] },
 
   // ——— Nadir ———
   { id: 29, key: 'mainecoon', name: 'Maine Coon', rarity: 3, pattern: 'tabby', personality: 'cesur', fav: 'ton',
     desc: 'Nazik dev. Püsküllü kulakları ve aslan yelesiyle parkın kralı.',
-    colors: { base: '#8a6440', dark: '#3e2a1a', light: '#d8bc98', eyes: '#c8b040' },
-    shape: { size: 'big', hair: 'long', ears: 'tuft', tail: 'fluffy' }, zones: ['park', 'harbor'] },
+    colors: { mane: '#c8a070', base: '#8a6440', dark: '#3e2a1a', light: '#d8bc98', eyes: '#c8b040' },
+    shape: { mane: true, size: 'big', hair: 'long', ears: 'tuft', tail: 'fluffy' }, zones: ['park', 'harbor'] },
   { id: 30, key: 'norvec', name: 'Norveç Orman Kedisi', rarity: 3, pattern: 'bicolor', overlay: 'tabby', personality: 'utangac', fav: 'tavuk',
     desc: 'Kar fırtınalarına alışkın, ağaç tırmanma ustası.',
     colors: { base: '#a8adb8', dark: '#4a4d56', eyes: '#78c060' },
@@ -266,7 +273,7 @@ export const CATS: CatDef[] = [
   { id: 41, key: 'sfenks', name: 'Sfenks', rarity: 4, pattern: 'hairless', personality: 'merakli', fav: 'ton', time: 'day',
     desc: 'Tüysüz ama sıcacık! Güneşli köşeleri asla kaçırmaz.',
     colors: { base: '#e8c0ac', dark: '#c89888', light: '#f4d8c8', eyes: '#78c868', nose: '#d88a90' },
-    shape: { ears: 'big', hair: 'none' }, zones: ['market', 'yard'] },
+    shape: { build: 'slim', ears: 'big', hair: 'none' }, zones: ['market', 'yard'] },
   { id: 42, key: 'savannah', name: 'Savannah', rarity: 4, pattern: 'spotted', personality: 'utangac', fav: 'tavuk',
     desc: 'Afrika servalinin torunu; uzun bacaklı minik bir çita.',
     colors: { base: '#e0b464', dark: '#3a2414', light: '#f4e0b8', eyes: '#c8b040' },
@@ -278,7 +285,7 @@ export const CATS: CatDef[] = [
   { id: 44, key: 'selkirk', name: 'Selkirk Rex', rarity: 4, pattern: 'solid', personality: 'tembel', fav: 'kuru',
     desc: 'Kuzu gibi kıvırcık, oyuncak ayı gibi tombul.',
     colors: { base: '#eadcc4', light: '#f6eedc', eyes: '#e89a30' },
-    shape: { hair: 'curly', size: 'big' }, zones: ['yard'] },
+    shape: { build: 'chubby', hair: 'curly', size: 'big' }, zones: ['yard'] },
   { id: 45, key: 'toyger', name: 'Toyger', rarity: 4, pattern: 'toyger', personality: 'cesur', fav: 'tavuk',
     desc: 'Oyuncak kaplan! Kalın çizgileri ormandan selam getirir.',
     colors: { base: '#e8963c', dark: '#3a2210', light: '#f6dcb0', eyes: '#d8b040' },
@@ -295,16 +302,16 @@ export const CATS: CatDef[] = [
     shape: { hair: 'long', tail: 'fluffy' }, zones: ['harbor'] },
   { id: 48, key: 'ankara', name: 'Ankara Kedisi', rarity: 5, pattern: 'solid', personality: 'utangac', fav: 'tavuk',
     desc: 'Zarif, ipeksi ve asil. Anadolu\'nun beyaz incisi.',
-    colors: { base: '#faf8f2', light: '#ffffff', outline: '#9a8e88', eyes: '#e8b040', eyes2: '#4a98e8' },
-    shape: { hair: 'long', tail: 'fluffy' }, zones: ['park', 'yard'] },
+    colors: { base: '#f4f6fc', light: '#ffffff', outline: '#8890a4', eyes: '#e8b040', eyes2: '#4a98e8' },
+    shape: { build: 'slim', hair: 'long', tail: 'fluffy' }, zones: ['park', 'yard'] },
   { id: 49, key: 'lykoi', name: 'Lykoi', rarity: 5, pattern: 'roan', personality: 'utangac', fav: 'ton', time: 'evening',
     desc: 'Kurt adam kedisi! Alacalı tüyleri ve maskesiyle akşamları belirir.',
     colors: { base: '#7a7880', dark: '#22202a', outline: BLACK_OUT, eyes: '#e8c040' },
     shape: { ears: 'big' }, zones: ['alley'] },
   { id: 50, key: 'khaomanee', name: 'Khao Manee', rarity: 5, pattern: 'solid', personality: 'utangac', fav: 'yas', time: 'morning',
     desc: '"Beyaz Mücevher." Elmas gözleriyle saraylardan gelme bir şans tılsımı.',
-    colors: { base: '#fcfbf8', light: '#ffffff', outline: '#9a9090', eyes: '#3a88e8', eyes2: '#e8c040' },
-    zones: ['market'] },
+    colors: { base: '#fffdf4', light: '#ffffff', outline: '#b89a5a', eyes: '#3a88e8', eyes2: '#e8c040' },
+    shape: { build: 'slim', ears: 'big' }, zones: ['market'] },
 
   // ——— Türk Mahallesi ———
   { id: 51, key: 'anadolu', name: 'Anadolu Kedisi', rarity: 1, pattern: 'bicolor', overlay: 'tabby', personality: 'cesur', fav: 'kuru',
@@ -318,7 +325,7 @@ export const CATS: CatDef[] = [
     colors: { base: '#d8a058', dark: '#9a6428', light: '#f4dcae', eyes: '#d8b040' }, zones: ['turk'] },
   { id: 54, key: 'lokum', name: 'Lokum', rarity: 2, pattern: 'solid', personality: 'tembel', fav: 'yas',
     desc: 'Pembe-krem tüyleriyle bir parça gül lokumu. Yumuşak bir minder görünce dayanamaz.',
-    colors: { base: '#f6dcc8', light: '#fff0e4', outline: '#a08a7a', eyes: '#e88a6a' },
+    colors: { base: '#f8cfc4', light: '#ffe8e0', outline: '#a08a7a', eyes: '#e88a6a' },
     shape: { hair: 'long', tail: 'fluffy' }, zones: ['turk'] },
   { id: 55, key: 'kahve', name: 'Kahve', rarity: 2, pattern: 'classic', personality: 'merakli', fav: 'tavuk',
     desc: 'Türk kahvesi kadar koyu, fincan falı kadar gizemli girdapları var.',
@@ -331,8 +338,8 @@ export const CATS: CatDef[] = [
     colors: { base: '#c8502a', dark: '#7a2a12', light: '#f0b890', eyes: '#e8b040' }, zones: ['turk'] },
   { id: 58, key: 'vankedisi', name: 'Vankedisi', rarity: 3, pattern: 'solid', personality: 'utangac', fav: 'ton',
     desc: 'Bembeyaz Van kedisi. Gözlerinden biri göl mavisi, diğeri kehribar.',
-    colors: { base: '#fbf8f2', light: '#ffffff', outline: '#9a8e88', eyes: '#3a88e8', eyes2: '#e8b040' },
-    shape: { hair: 'long', tail: 'fluffy' }, zones: ['turk'] },
+    colors: { base: '#eef4fc', light: '#ffffff', outline: '#7a90b0', eyes: '#3a88e8', eyes2: '#e8b040' },
+    shape: { size: 'big', hair: 'long', tail: 'fluffy' }, zones: ['turk'] },
   { id: 59, key: 'kilim', name: 'Kilim', rarity: 4, pattern: 'tortie', personality: 'tembel', fav: 'yas',
     desc: 'Tüyleri el dokuması bir kilim gibi desen desen. Halıcının gözdesi.',
     colors: { base: '#c8602a', dark: '#3a2a3a', eyes: '#e8a040' },
@@ -345,7 +352,7 @@ export const CATS: CatDef[] = [
   // ——— Çin Mahallesi ———
   { id: 61, key: 'bao', name: 'Bao', rarity: 1, pattern: 'bicolor', personality: 'obur', fav: 'yas',
     desc: 'Buharda pişmiş çörek gibi yumuk yumuk. Tezgâhtan mantı aşırmakla ünlü.',
-    colors: { base: '#e8923c', dark: '#b45a1e', eyes: '#e8b040' }, shape: { size: 'big' }, zones: ['cin'] },
+    colors: { base: '#e8923c', dark: '#b45a1e', eyes: '#e8b040' }, shape: { build: 'chubby', size: 'big' }, zones: ['cin'] },
   { id: 62, key: 'fener', name: 'Fener', rarity: 1, pattern: 'tabby', personality: 'oyuncu', fav: 'tavuk',
     desc: 'Kırmızı fenerlerin ışığında gölgesiyle oyun oynamaya bayılır.',
     colors: { base: '#e8a03c', dark: '#a85818', light: '#f8dcaa', eyes: '#78c060' }, zones: ['cin'] },
@@ -360,8 +367,8 @@ export const CATS: CatDef[] = [
     colors: { base: '#9a6a3a', dark: '#5a3a1a', light: '#d8b488', eyes: '#c8b040' }, zones: ['cin'] },
   { id: 66, key: 'tangyuan', name: 'Tangyuan', rarity: 2, pattern: 'solid', personality: 'oyuncu', fav: 'yas',
     desc: 'Pirinç topu tatlısı gibi yuvarlak ve bembeyaz. Kısa bacaklarıyla yuvarlanır gibi yürür.',
-    colors: { base: '#fbf6f0', light: '#ffffff', outline: '#a09088', eyes: '#70b4ec' },
-    shape: { legs: 'short' }, zones: ['cin'] },
+    colors: { base: '#fff4f0', light: '#ffffff', outline: '#a88888', eyes: '#70b4ec' },
+    shape: { build: 'chubby', sesame: true, legs: 'short' }, zones: ['cin'] },
   { id: 67, key: 'ejder', name: 'Ejder Li', rarity: 3, pattern: 'tabby', personality: 'cesur', fav: 'tavuk',
     desc: 'Çin\'in kadim Li Hua kedisi. Altın-kahve çizgileriyle küçük bir ejder kadar heybetli.',
     colors: { base: '#a88050', dark: '#3e2a14', light: '#dcc8a0', eyes: '#a8c838' }, shape: { size: 'big' }, zones: ['cin'] },
@@ -370,8 +377,8 @@ export const CATS: CatDef[] = [
     colors: { base: '#a0a8b0', light: '#bcc4cc', eyes: '#38d088' }, zones: ['cin'] },
   { id: 69, key: 'linqing', name: 'Linqing Aslanı', rarity: 4, pattern: 'solid', personality: 'tembel', fav: 'yas',
     desc: 'Kanal kenarındaki Linqing şehrinin aslan yeleli, farklı gözlü beyaz kedisi.',
-    colors: { base: '#faf6ee', light: '#ffffff', outline: '#9a8e88', eyes: '#e8b040', eyes2: '#4a98e8' },
-    shape: { hair: 'long', tail: 'fluffy', ears: 'tuft', size: 'big' }, zones: ['cin'] },
+    colors: { mane: '#f2dfb8', base: '#faf6ee', light: '#ffffff', outline: '#9a8e88', eyes: '#e8b040', eyes2: '#4a98e8' },
+    shape: { mane: true, hair: 'long', tail: 'fluffy', ears: 'tuft', size: 'big' }, zones: ['cin'] },
   { id: 70, key: 'sans', name: 'Şans Kedisi', rarity: 5, pattern: 'calico', personality: 'merakli', fav: 'ton',
     desc: 'Altın tüylü, kırmızı lekeli uğur kedisi. Gördüğün gün bolluk getirir derler.',
     colors: { base: '#f0c040', dark: '#c8302a', eyes: '#e8b040' }, zones: ['cin'] },
@@ -382,13 +389,13 @@ export const CATS: CatDef[] = [
     colors: { base: '#e8923c', dark: BLACK, eyes: '#88c848' }, zones: ['rus'] },
   { id: 72, key: 'boris', name: 'Boris', rarity: 1, pattern: 'tabby', personality: 'tembel', fav: 'kuru',
     desc: 'Kocaman, kalın tüylü ve ağırbaşlı. Pencere önündeki semaverin yanından ayrılmaz.',
-    colors: { base: '#8a8e96', dark: '#3e4048', light: '#c4c8cc', eyes: '#e8c050' }, shape: { size: 'big' }, zones: ['rus'] },
+    colors: { base: '#8a8e96', dark: '#3e4048', light: '#c4c8cc', eyes: '#e8c050' }, shape: { build: 'chubby', size: 'big' }, zones: ['rus'] },
   { id: 73, key: 'semaver', name: 'Semaver', rarity: 1, pattern: 'bicolor', personality: 'obur', fav: 'yas',
     desc: 'Semaver çayı demlenirken hep oradadır; birinin bir şey düşürmesini bekler.',
     colors: { base: '#e8923c', eyes: '#e8b040' }, zones: ['rus'] },
   { id: 74, key: 'rusbeyazi', name: 'Rus Beyazı', rarity: 2, pattern: 'solid', personality: 'utangac', fav: 'tavuk',
     desc: 'Kar kadar beyaz tüyleri ve zümrüt gözleriyle Rus Mavisi\'nin akrabası.',
-    colors: { base: '#f4f4f6', light: '#ffffff', outline: '#8a8a96', eyes: '#58c868' }, zones: ['rus'] },
+    colors: { base: '#e4ecf4', light: '#ffffff', outline: '#6a7c94', eyes: '#58c868' }, zones: ['rus'] },
   { id: 75, key: 'toybob', name: 'Toybob', rarity: 2, pattern: 'point', personality: 'oyuncu', fav: 'yas',
     desc: 'Avuç içi kadar minik, ponpon kuyruklu. Oyuncak sanılır ama koca yüreklidir.',
     colors: { base: '#f0e4cc', point: '#4a3428', eyes: '#4a98e8' }, shape: { tail: 'bob' }, zones: ['rus'] },
@@ -405,7 +412,7 @@ export const CATS: CatDef[] = [
   { id: 79, key: 'donskoy', name: 'Don Sfenksi', rarity: 4, pattern: 'hairless', personality: 'merakli', fav: 'ton', time: 'day',
     desc: 'Don nehri boylarından gelen tüysüz kedi. Kırış kırış derisiyle sıcacık bir sarılma ustası.',
     colors: { base: '#d8b0a8', dark: '#a88078', light: '#ecc8c0', eyes: '#a8c848', nose: '#c8848c' },
-    shape: { ears: 'big', hair: 'none' }, zones: ['rus'] },
+    shape: { build: 'slim', ears: 'big', hair: 'none' }, zones: ['rus'] },
   { id: 80, key: 'beyazgece', name: 'Beyaz Gece', rarity: 5, pattern: 'shaded', personality: 'utangac', fav: 'ton', time: 'evening',
     desc: 'Kuzeyin beyaz gecelerinde belirir. Gümüş uçlu tüyleri akşam ışığında parlar.',
     colors: { base: '#eef0f2', dark: '#7a808a', outline: '#7a7a86', eyes: '#38c878' },

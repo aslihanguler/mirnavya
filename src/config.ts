@@ -1,4 +1,5 @@
-export const FONT = '"Pixelify Sans", monospace';
+/** "Kedi Rakam" yalnızca 0-9 içerir: Pixelify Sans'ın 5'i S gibi okunuyor (bkz. main.ts) */
+export const FONT = '"Kedi Rakam", "Pixelify Sans", monospace';
 
 /** 60 karo eski kasaba + 36 karo yeni mahalleler (Türk, Rus, Çin) */
 export const MAP_W = 96;

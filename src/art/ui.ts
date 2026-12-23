@@ -247,6 +247,24 @@ export function renderUi(): Record<string, PixelCanvas> {
     out['food_' + id] = foodIcon(id);
     out['bowl_' + id] = bowl(id);
   }
+  // kelebekler (açık/kapalı kanat), düşen yapraklar, baca dumanı
+  const WINGS: [string, string][] = [['#f8f8ff', '#b8c8f0'], ['#f8c840', '#e08a28'], ['#f49ac0', '#c85a90']];
+  WINGS.forEach(([w, d], i) => {
+    [['ww.ww', 'wwbww', '.dbd.', '.d.d.'], ['..w..', '.wbw.', '..bd.', '..d..']].forEach((rows, f) => {
+      const pc = new PixelCanvas(5, 4);
+      stampAscii(pc, rows, 0, 0, { w, d, b: '#3a2a3a' });
+      out[`kelebek${i}_${f}`] = pc;
+    });
+  });
+  ['#7ab850', '#d8a83a', '#c8703a'].forEach((c, i) => {
+    const pc = new PixelCanvas(3, 2);
+    stampAscii(pc, ['.a', 'aa.'], 0, 0, { a: c });
+    out['yaprak' + i] = pc;
+  });
+  const smoke = new PixelCanvas(7, 7);
+  smoke.circle(3.5, 3.5, 3.2, '#e4e0e8');
+  smoke.circle(2.8, 2.8, 1.6, '#f8f6fa');
+  out.duman = smoke;
   // boş kap
   const empty = new PixelCanvas(14, 9);
   empty.ellipse(7, 3.5, 5, 2, '#c8c4d0');

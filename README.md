@@ -129,6 +129,8 @@ src/
   art/                  Kodla piksel sanatı üretimi
     catSprite.ts          80 kediyi parçalardan + desenlerden çizen üretici
     quarters.ts           Türk, Çin ve Rus mahallelerinin dekorları
+    derive.ts             Çizimlerden türeyenler: gölge, yanan pencere, sallanan ağaç
+    ribbons.ts            Bağı güçlü dostların kurdelesi
     playerSprite.ts       Oyuncu karakteri
     tiles.ts, props.ts    Zemin karoları ve dekorlar (ev, ağaç, tezgâh, tekne...)
     ui.ts                 Paneller, düğmeler, ikonlar
@@ -152,6 +154,8 @@ src/
     audio.ts              WebAudio ile sentezlenen sesler ve müzik
     state.ts              Sahneler arası paylaşılan anlık durum
   world/town.ts         Kasaba haritası, dekor yerleşimi, doğma noktaları
+  world/groundOverlay.ts  Zemin geçişleri; sabit zemini açılışta büyük parçalara çizer
+  world/ambience.ts     Duman, kelebek, yaprak, gece ışıkları; ekran dışını gizler
 ```
 
 Yeni kedi eklemek için `src/data/cats.ts` dosyasına bir kayıt eklemen yeterli. Desen

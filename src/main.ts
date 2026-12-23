@@ -2,6 +2,8 @@ import './polyfills';
 import Phaser from 'phaser';
 import '@fontsource/pixelify-sans/400.css';
 import '@fontsource/pixelify-sans/700.css';
+import digits400 from '@fontsource/silkscreen/files/silkscreen-latin-400-normal.woff2?url';
+import digits700 from '@fontsource/silkscreen/files/silkscreen-latin-700-normal.woff2?url';
 import { AlbumScene } from './scenes/AlbumScene';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
@@ -13,7 +15,11 @@ async function start(): Promise<void> {
   // Yazı tipi yüklenmeden metin çizilirse yedek fonta düşer
   const sample = 'Kedi Kasabası ŞşĞğİıÇçÖöÜü';
   try {
+    // okunaklı rakamlar: aynı ailede yalnızca 0-9 aralığı
+    const digits = [digits400, digits700].map((url, i) => new FontFace('Kedi Rakam', `url(${url})`, { weight: i ? '700' : '400', unicodeRange: 'U+30-39' }));
+    for (const f of digits) document.fonts.add(f);
     await Promise.all([
+      ...digits.map((f) => f.load()),
       document.fonts.load('16px "Pixelify Sans"', sample),
       document.fonts.load('bold 16px "Pixelify Sans"', sample),
     ]);

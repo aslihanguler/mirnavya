@@ -52,6 +52,8 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
   private timer = 0;
   private resting = false;
   private restT = 0;
+  /** Dururken yaptığı şey: oturma, yalanma, oyun, gerinme */
+  private pose: 'sit' | 'groom' | 'play' | 'stretch' | null = null;
   private eatT = 0;
   private seen = false;
   private befriended = false;
@@ -255,12 +257,12 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
     this.setFlipX(x < this.x);
   }
 
-  private anim(name: 'walk' | 'run' | 'idle' | 'eat'): void {
+  private anim(name: 'walk' | 'run' | 'idle' | 'eat' | 'sit' | 'groom' | 'play'): void {
     const key = `${this.def.key}_${name}`;
     if (this.anims.currentAnim?.key !== key || !this.anims.isPlaying) this.anims.play(key, true);
   }
 
-  private still(frame: 'loaf' | 'sleep' | 'happy' | 'idle'): void {
+  private still(frame: 'loaf' | 'sleep' | 'happy' | 'idle' | 'sit' | 'stretch'): void {
     this.anims.stop();
     this.setFrame(frame);
   }
@@ -400,7 +402,7 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
       }
       case 'wait': {
         this.halt();
-        this.still('idle');
+        this.still('sit');
         this.face(p.x);
         iconText = '...';
         const b = this.bowl;
@@ -534,26 +536,39 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
       if (this.resting) {
         this.restT += dt;
         this.still(this.restT > 3 ? 'sleep' : 'loaf');
-      } else if (this.frame.name !== 'happy' || this.modeT > 1.5) this.anim('idle');
+      } else if (this.frame.name === 'happy' && this.modeT <= 1.5) return;
+      else if (this.pose === 'stretch') this.still('stretch');
+      else this.anim(this.pose ?? 'idle');
       return;
     }
-    const lazy = this.def.personality === 'tembel' ? 0.45 : 0.22;
+    // uyuyan kedi kalkınca gerinir
+    const waking = this.resting && this.restT > 3;
+    this.resting = false;
+    this.pose = null;
+    if (waking) {
+      this.pose = 'stretch';
+      this.timer = 1.3;
+      return;
+    }
+    const lazy = this.def.personality === 'tembel';
+    const playful = this.def.personality === 'oyuncu';
     const r = Math.random();
     const friend = this.mode === 'friend';
-    this.resting = false;
-    if (r < lazy) {
+    if (r < (lazy ? 0.4 : 0.16)) {
       this.resting = true;
       this.restT = 0;
       this.timer = 5 + Math.random() * 6;
       if (!friend) this.mode = 'loaf';
-    } else if (r < 0.8) {
+    } else if (r < 0.62) {
       const a = Math.random() * Math.PI * 2;
-      const rad = 10 + Math.random() * (this.def.personality === 'oyuncu' ? 44 : 30);
+      const rad = 10 + Math.random() * (playful ? 44 : 30);
       this.target = { x: this.home.x + Math.cos(a) * rad, y: this.home.y + Math.sin(a) * rad * 0.6 };
       this.timer = 4;
       if (!friend) this.mode = 'wander';
     } else {
-      this.timer = 2 + Math.random() * 3;
+      const q = Math.random();
+      this.pose = q < (playful ? 0.5 : 0.12) ? 'play' : q < 0.7 ? 'groom' : 'sit';
+      this.timer = 2.5 + Math.random() * 3;
       if (!friend) this.mode = 'idle';
     }
   }

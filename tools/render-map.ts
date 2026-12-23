@@ -9,6 +9,8 @@ import { renderProps } from '../src/art/props';
 import { renderQuarterProps } from '../src/art/quarters';
 import { renderTileset, TILE } from '../src/art/tiles';
 import { MAP_H, MAP_W } from '../src/config';
+import { castShadow, hasShadow } from '../src/art/derive';
+import { buildGroundOverlay } from '../src/world/groundOverlay';
 import { buildTown } from '../src/world/town';
 
 function encodePng(pc: PixelCanvas): Buffer {
@@ -58,6 +60,18 @@ for (let ty = 0; ty < MAP_H; ty++)
         for (let k = 0; k < 4; k++) map.data[di + k] = tiles.data[si + k];
       }
   }
+const ground = buildGroundOverlay(town.tiles);
+const cols = ground.sheet.w / TILE;
+ground.data.forEach((row, ty) => row.forEach((i, tx) => {
+  if (i < 0) return;
+  const t = new PixelCanvas(TILE, TILE);
+  t.blit(ground.sheet, -(i % cols) * TILE, -Math.floor(i / cols) * TILE);
+  over(map, t, tx * TILE, ty * TILE);
+}));
+for (const p of town.props) if (hasShadow(p.key)) {
+  const sh = castShadow(props[p.key]);
+  over(map, sh, Math.round(p.x - props[p.key].w / 2), p.y - sh.h);
+}
 const sorted = [...town.props].sort((a, b) => (a.key === 'pond' ? -1 : b.key === 'pond' ? 1 : a.y - b.y));
 for (const p of sorted) {
   const img = props[p.key];

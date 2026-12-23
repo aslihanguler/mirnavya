@@ -50,9 +50,17 @@ export class TitleScene extends Phaser.Scene {
         this.add.image(x * TILE, roadY + dy, 'tiles', 't' + t).setOrigin(0);
       }
     }
-    this.add.image(vw * 0.18, roadY - 16, 'tree0').setOrigin(0.5, 1);
-    this.add.image(vw * 0.86, roadY - 18, 'tree2').setOrigin(0.5, 1);
-    this.add.image(vw * 0.7, roadY - 16, 'lamp').setOrigin(0.5, 1);
+    for (const [k, fx, y] of [['tree0', 0.18, roadY - 16], ['tree2', 0.86, roadY - 18], ['lamp', 0.7, roadY - 16]] as const) {
+      const img = this.add.image(Math.round(vw * fx), y, k).setOrigin(0.5, 1);
+      this.children.moveBelow(this.add.image(img.x - img.width / 2, y, 'sh_' + k).setOrigin(0, 1), img);
+    }
+    // yol kenarında oyalanan kediler
+    const idle = Phaser.Utils.Array.Shuffle(CATS.slice(20, 50)).slice(0, 3);
+    idle.forEach((def, i) => {
+      const x = Math.round(vw * [0.22, 0.56, 0.84][i]), y = Math.min(vh - 8, roadY + [56, 74, 50][i]);
+      this.add.image(x, y, 'shadow').setOrigin(0.5, 0.6);
+      this.add.sprite(x, y, 'cat_' + def.key).setOrigin(0.5, 1).setFlipX(i === 2).play(def.key + ['_sit', '_groom', '_play'][i]);
+    });
 
     // yürüyen kediler
     const picks = Phaser.Utils.Array.Shuffle(CATS.slice(0, 20)).slice(0, 5);
@@ -79,7 +87,7 @@ export class TitleScene extends Phaser.Scene {
     if (has || save.friendCount > 0) {
       new Button(this, cx, by + 26, { w: 96, h: 18, label: 'Yeni Oyun', textSize: 7, onClick: () => this.askReset() });
     }
-    makeText(this, vw - 4, vh - 4, 'v0.1', 7, C.cream, { stroke: C.ink, strokeThickness: 3 }).setOrigin(1, 1);
+    makeText(this, vw - 4, vh - 4, 'v1.4', 7, C.cream, { stroke: C.ink, strokeThickness: 3 }).setOrigin(1, 1);
     refreshTextResolution(this, this.zoom);
   }
 

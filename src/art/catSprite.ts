@@ -6,30 +6,41 @@ import { PixelCanvas } from './pixel';
  * Kedi sprite üretici.
  * Kedi parçalardan (gövde, kuyruk, bacaklar, kulak, yüz) bir ızgaraya dizilir.
  * Her hücre "bölge" harfini ve parçaya göre yerel koordinatını taşır; renk ise
- * desen fonksiyonu tarafından bu bilgiden hesaplanır. Böylece 50 tür aynı
+ * desen fonksiyonu tarafından bu bilgiden hesaplanır. Böylece 80 tür aynı
  * şablonları paylaşır ama her biri farklı görünür. Sprite'lar sağa bakar.
  *
  * Bölge harfleri: O kontur, B gövde, H kafa, W açık bölge (göğüs/karın/ağız),
- * T kuyruk, L bacak, P pati, I kulak içi, E göz, K göz bebeği, N burun
+ * M yele, T kuyruk, L bacak, P pati, I kulak içi, E göz, K göz bebeği, N burun
  */
 
 export const CAT_W = 26;
 export const CAT_H = 20;
-export const CAT_FRAMES = ['idle', 'idle2', 'walk1', 'walk2', 'eat', 'happy', 'loaf', 'sleep'] as const;
+export const CAT_FRAMES = [
+  'idle', 'idle2', 'walk1', 'walk2', 'walk3', 'walk4', 'eat', 'happy', 'loaf', 'sleep',
+  'sit', 'blink', 'groom1', 'groom2', 'stretch', 'play',
+] as const;
 export type CatFrame = (typeof CAT_FRAMES)[number];
 
-type Part = 'head' | 'ears' | 'body' | 'tail' | 'leg' | 'legFar';
+type Part = 'head' | 'ears' | 'body' | 'tail' | 'leg' | 'legFar' | 'mane';
 interface Cell { ch: string; part: Part; lx: number; ly: number }
 interface Metrics { w: number; h: number }
+type Shape = NonNullable<CatDef['shape']>;
 
-const EARS: Record<string, string[]> = {
-  normal: ['O.......O', 'OO.....OO', 'OIO...OIO', 'OIIOOOIIO'],
-  big: ['O.......O', 'OO.....OO', 'OIO...OIO', 'OIIO.OIIO', 'OIIIOIIIO'],
-  tuft: ['O.......O', 'O.......O', 'OO.....OO', 'OIO...OIO', 'OIIOOOIIO'],
-  fold: ['.OO...OO.', 'OHHOOOHHO'],
+// Kulaklar ortadan sivrilir; dx: yüzün sol kenarına göre kayma
+const EARS: Record<string, { rows: string[]; dx: number }> = {
+  normal: { rows: ['.O.....O.', 'OIO...OIO', 'OIIOOOIIO'], dx: 0 },
+  big: { rows: ['.O.......O.', 'OIO.....OIO', 'OIIO...OIIO', '.OIIOOOIIO.'], dx: -1 },
+  tuft: { rows: ['.O.....O.', '.O.....O.', 'OIO...OIO', 'OIIOOOIIO'], dx: 0 },
+  fold: { rows: ['.OO...OO.', 'OHHOOOHHO'], dx: 0 },
 };
-const FACE_SHORT = ['OHHHHHHHO', 'OHEHHHEHO', 'OHKHNHKHO', 'OHHWWWHHO', '.OHHWHHO.', '..OOOOO..'];
-const FACE_LONG = ['.OHHHHHHHO.', 'OHHEHHHEHHO', 'OHHKHNHKHHO', 'OHHHWWWHHHO', '.OHHWWWHHO.', '..OHHWHHO..', '...OOOOO...'];
+const FACES: Record<string, { rows: string[]; dx: number }> = {
+  short: { rows: ['OHHHHHHHO', 'OHEHHHEHO', 'OHKHNHKHO', 'OHHWWWHHO', '.OHHWHHO.', '..OOOOO..'], dx: 0 },
+  long: { rows: ['.OHHHHHHHO.', 'OHHEHHHEHHO', 'OHHKHNHKHHO', 'OHHHWWWHHHO', '.OHHWWWHHO.', '..OHHWHHO..', '...OOOOO...'], dx: -1 },
+  // tombul yanaklar
+  chubby: { rows: ['.OHHHHHHHO.', 'OHHEHHHEHHO', 'OHHKHNHKHHO', 'OHHHWWWHHHO', '.OHHHWHHHO.', '..OOOOOOO..'], dx: -1 },
+};
+// Aslan yelesi: yüzün arkasında, çenenin altına sarkar
+const MANE = ['..OMMMMMMMMO.', '.OMMMMMMMMMMO', 'OMMMMMMMMMMMO', 'OMMMMMMMMMMMO', 'OMMMMMMMMMMMO', '.OMMMMMMMMMO.', '..OMMMMMMMO..', '...OMMOMMO...', '....OO.OO....'];
 
 // Kuyruklar: (dx, dy) gövdenin sol üst çapasına göre; son sütun gövde konturunun üstüne biner
 const TAILS: Record<string, { rows: string[]; dx: number; dy: number }> = {
@@ -41,6 +52,28 @@ const TAILS: Record<string, { rows: string[]; dx: number; dy: number }> = {
 };
 const LOAF_TAIL = ['.OOOO', 'OTTTT', '.OOOO'];
 const LOAF_TAIL_FLUFFY = ['.OOOOO', 'OTTTTT', 'OTTTTT', '.OOOOO'];
+
+// Oturan gövde: sırt soldan aşağı iner, göğüs dik, ön patiler yan yana
+const SIT = [
+  '...OBBBBBBO...',
+  '..OBBBBBBWWO..',
+  '..OBBBBBBWWO..',
+  '.OBBBBBBBWWWO.',
+  '.OBBBBBBBWWWO.',
+  'OBBBBBBBBWWWO.',
+  'OBBBBBBOLLOLLO',
+  'OBBBBBBOLLOLLO',
+  'OBBBPPPOPPOPPO',
+  '.OOOOOOOOOOOO.',
+];
+
+// 4 karelik adım: bacakların öne kayması [yakın arka, uzak arka, yakın ön, uzak ön] ve havadaki çift
+const WALK: Record<string, { off: [number, number, number, number]; lift?: 'near' | 'far' }> = {
+  walk1: { off: [2, 0, 0, 2] },
+  walk2: { off: [1, 1, 1, 1], lift: 'far' },
+  walk3: { off: [0, 2, 2, 0] },
+  walk4: { off: [1, 1, 1, 1], lift: 'near' },
+};
 
 class Grid {
   cells: (Cell | null)[];
@@ -60,7 +93,9 @@ class Grid {
   }
 }
 
-function drawBody(g: Grid, bx0: number, yt: number, w: number, h: number, long: boolean, curly: boolean): void {
+/** slant: gövdenin önü bu kadar piksel aşağı eğilir (gerinme) */
+function drawBody(g: Grid, bx0: number, yt: number, w: number, h: number, long: boolean, curly: boolean, slant = 0): void {
+  const dip = (x: number) => Math.round((slant * x) / (w - 1));
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const top = y === 0, bot = y === h - 1, left = x === 0, right = x === w - 1;
@@ -68,15 +103,15 @@ function drawBody(g: Grid, bx0: number, yt: number, w: number, h: number, long: 
       let ch = top || bot || left || right ? 'O' : 'B';
       if (ch === 'B' && y === h - 2 && x >= 3) ch = 'W';
       if (ch === 'B' && x >= w - 3 && y >= h - 4) ch = 'W';
-      g.set(bx0 + x, yt + y, ch, 'body', x, y);
+      g.set(bx0 + x, yt + y + dip(x), ch, 'body', x, y);
     }
   if (curly) {
     for (let x = 2; x < w - 3; x += 2) {
-      g.set(bx0 + x, yt - 1, 'O', 'body', x, 0);
-      g.set(bx0 + x, yt, 'B', 'body', x, 1);
+      g.set(bx0 + x, yt - 1 + dip(x), 'O', 'body', x, 0);
+      g.set(bx0 + x, yt + dip(x), 'B', 'body', x, 1);
     }
   }
-  if (long) {
+  if (long && !slant) {
     // karın altında sarkan tüyler ve göğüste yele
     for (let x = 2; x < w - 1; x += 2) {
       g.set(bx0 + x, yt + h - 1, 'W', 'body', x, h - 2);
@@ -97,69 +132,112 @@ function drawLeg(g: Grid, x: number, yb: number, legLen: number, far: boolean): 
   g.stamp(['.OO.'], x, y + 1, part, 0, legLen + 1);
 }
 
+function drawHead(g: Grid, s: Shape, hx: number, hy: number): void {
+  if (s.mane) g.stamp(MANE, hx - 3, hy + 1, 'mane');
+  const ears = EARS[s.ears ?? 'normal'];
+  g.stamp(ears.rows, hx + ears.dx, hy - ears.rows.length, 'ears');
+  const face = FACES[s.hair === 'long' ? 'long' : s.build === 'chubby' ? 'chubby' : 'short'];
+  g.stamp(face.rows, hx + face.dx, hy, 'head', face.dx);
+}
+
+/** Oturma, yalanma ve pati atma pozları */
+function composeSit(g: Grid, s: Shape, frame: CatFrame, m: Metrics): { hx: number; hy: number } {
+  const X = 6, Y = CAT_H - SIT.length;
+  // gövdenin yerel satırları ayakta duran gövdeye ölçeklenir, desenler aynı kalır
+  SIT.forEach((row, r) => {
+    for (let c = 0; c < row.length; c++) {
+      const ch = row[c];
+      if (ch === '.') continue;
+      if (ch === 'L') g.set(X + c, Y + r, ch, 'leg', c, r - 6);
+      else if (ch === 'P') g.set(X + c, Y + r, ch, 'leg', c, 2);
+      else g.set(X + c, Y + r, ch, 'body', c, 1 + Math.round((r / (SIT.length - 1)) * (m.h - 3)));
+    }
+  });
+  if (s.hair === 'long') for (let r = 2; r <= 5; r += 2) g.set(X + (r < 3 ? 1 : 0), Y + r, 'B', 'body', 0, r);
+  if (s.tail === 'bob') g.stamp(['.OO', 'OTT', '.OO'], X - 2, CAT_H - 4, 'tail');
+  else if (s.tail === 'fluffy') g.stamp(LOAF_TAIL_FLUFFY, X - 5, CAT_H - 4, 'tail');
+  else if (s.tail !== 'none') g.stamp(LOAF_TAIL, X - 4, CAT_H - 3, 'tail');
+
+  let hx = X + 4, hy = s.hair === 'long' || s.mane ? 5 : 6;
+  if (frame === 'groom1' || frame === 'groom2') { hx += 1; hy += frame === 'groom1' ? 2 : 1; }
+  drawHead(g, s, hx, hy);
+  // yalanırken ağza, oynarken ileri uzanan pati
+  if (frame === 'groom1') g.stamp(['.OO.', 'OPPO', 'OLLO', 'OLLO'], hx + 4, hy + 4, 'leg');
+  if (frame === 'groom2') g.stamp(['.OO.', 'OPPO', 'OLLO', 'OLLO', 'OLLO', 'OLLO'], hx + 5, hy + 1, 'leg');
+  if (frame === 'play') g.stamp(['.OOOO.', 'LLLPPO', 'LLLPPO', 'OOOOO.'], X + 11, 10, 'leg');
+  return { hx, hy };
+}
+
 function compose(def: CatDef, frame: CatFrame): { g: Grid; m: Metrics; hx: number; hy: number } {
   const s = def.shape ?? {};
-  const big = s.size === 'big';
-  const w = big ? 14 : 12;
-  const h = big ? 7 : 6;
-  const legLen = s.legs === 'short' ? 1 : s.legs === 'long' ? 3 : 2;
-  const loaf = frame === 'loaf' || frame === 'sleep';
-  const yb = loaf ? CAT_H - 1 : CAT_H - 1 - (legLen + 1);
-  const yt = yb - h + 1;
-  const HX = 16;
-  const bx1 = HX + 2;
-  const bx0 = bx1 - w + 1;
-  const long = s.hair === 'long';
+  const w = s.size === 'big' ? 14 : 12;
+  const h = (s.size === 'big' ? 7 : 6) + (s.build === 'chubby' ? 1 : s.build === 'slim' ? -1 : 0);
+  const baseLeg = s.legs === 'short' ? 1 : s.legs === 'long' ? 3 : 2;
+  const legLen = s.build === 'slim' ? Math.min(3, baseLeg + 1) : baseLeg;
+  const m = { w, h };
   const g = new Grid(CAT_W, CAT_H);
+  let hx = 16;
+  let hy: number;
 
-  drawBody(g, bx0, yt, w, h, long, s.hair === 'curly');
+  if (['sit', 'blink', 'groom1', 'groom2', 'play'].includes(frame)) ({ hx, hy } = composeSit(g, s, frame, m));
+  else {
+    const loaf = frame === 'loaf' || frame === 'sleep';
+    const stretch = frame === 'stretch';
+    const step = WALK[frame];
+    // adımın ortasında gövde bir piksel yükselir
+    const bob = step?.lift ? 1 : 0;
+    const yb = loaf ? CAT_H - 1 : CAT_H - 2 - legLen - bob;
+    const yt = yb - h + 1;
+    const bx1 = hx + 2;
+    const bx0 = bx1 - w + 1;
+    const long = s.hair === 'long';
+    drawBody(g, bx0, yt, w, h, long, s.hair === 'curly', stretch ? legLen + 1 : 0);
 
-  // kuyruk
-  const tailType = s.tail ?? 'normal';
-  if (tailType !== 'none') {
-    if (loaf) {
-      if (tailType === 'bob') g.stamp(['.OO', 'OTT', '.OO'], bx0 - 2, yb - 2, 'tail');
-      else if (tailType === 'fluffy') g.stamp(LOAF_TAIL_FLUFFY, bx0 - 5, yb - 3, 'tail');
-      else g.stamp(LOAF_TAIL, bx0 - 4, yb - 2, 'tail');
-    } else {
-      const alt = frame === 'idle2' || frame === 'walk2';
-      const key = tailType === 'fluffy' ? (alt ? 'fluffy2' : 'fluffy') : tailType === 'bob' ? 'bob' : alt ? 'normal2' : 'normal';
-      const t = TAILS[key];
-      g.stamp(t.rows, bx0 + t.dx, yt + 1 + t.dy, 'tail');
+    // kuyruk
+    const tail = s.tail ?? 'normal';
+    if (tail !== 'none') {
+      if (loaf) {
+        if (tail === 'bob') g.stamp(['.OO', 'OTT', '.OO'], bx0 - 2, yb - 2, 'tail');
+        else if (tail === 'fluffy') g.stamp(LOAF_TAIL_FLUFFY, bx0 - 5, yb - 3, 'tail');
+        else g.stamp(LOAF_TAIL, bx0 - 4, yb - 2, 'tail');
+      } else {
+        const alt = frame === 'idle2' || frame === 'walk2' || frame === 'walk3';
+        const t = TAILS[tail === 'bob' ? 'bob' : tail + (alt ? '2' : '')];
+        g.stamp(t.rows, bx0 + t.dx, yt + 1 + t.dy, 'tail');
+      }
     }
-  }
 
-  // bacaklar (uzak bacaklar önce, koyu tonla)
-  if (!loaf) {
-    if (frame === 'walk1' || frame === 'walk2') {
-      const a = frame === 'walk1';
-      drawLeg(g, a ? bx0 : bx0 + 2, yb, legLen, true);
-      drawLeg(g, a ? bx1 - 3 : bx1 - 5, yb, legLen, true);
-      drawLeg(g, a ? bx0 + 2 : bx0, yb, legLen, false);
-      drawLeg(g, a ? bx1 - 5 : bx1 - 3, yb, legLen, false);
-    } else {
+    // bacaklar (uzak bacaklar önce, koyu tonla)
+    if (step) {
+      const [nb, fb, nf, ff] = step.off;
+      const len = (far: boolean) => legLen + (step.lift && step.lift !== (far ? 'far' : 'near') ? bob : 0);
+      drawLeg(g, bx0 + fb, yb, len(true), true);
+      drawLeg(g, bx1 - 5 + ff, yb, len(true), true);
+      drawLeg(g, bx0 + nb, yb, len(false), false);
+      drawLeg(g, bx1 - 5 + nf, yb, len(false), false);
+    } else if (stretch) {
+      drawLeg(g, bx0 + 1, yb, legLen, false);
+      g.stamp(['OOOOO.', 'LLLPPO', 'OOOOO.'], bx1 + 1, CAT_H - 3, 'leg');
+    } else if (!loaf) {
       drawLeg(g, bx0 + 1, yb, legLen, false);
       drawLeg(g, bx1 - 4, yb, legLen, false);
     }
+
+    // kafa
+    hy = yt - 1;
+    if (frame === 'eat') { hx += 1; hy += 3; }
+    if (stretch) { hx -= 1; hy += legLen + 1; }
+    drawHead(g, s, hx, hy);
   }
 
-  // kafa
-  let hx = HX;
-  let hy = yt - 1;
-  if (frame === 'eat') { hx += 1; hy += 3; }
-  const ears = EARS[s.ears ?? 'normal'];
-  g.stamp(ears, hx, hy - ears.length, 'ears');
-  if (long) g.stamp(FACE_LONG, hx - 1, hy, 'head', -1);
-  else g.stamp(FACE_SHORT, hx, hy, 'head');
-
-  const closed = frame === 'eat' || frame === 'happy' || frame === 'sleep';
+  const closed = ['eat', 'happy', 'sleep', 'blink', 'groom1', 'groom2', 'stretch'].includes(frame);
   for (const c of g.cells) {
     if (!c || c.part !== 'head') continue;
     if (closed && c.ch === 'E') c.ch = 'H';
     else if (closed && c.ch === 'K') c.ch = 'O';
     if (s.flatFace && c.ch === 'W') c.ch = 'H';
   }
-  return { g, m: { w, h }, hx, hy };
+  return { g, m, hx, hy };
 }
 
 const WHITE = '#f8f5ee';
@@ -319,7 +397,12 @@ function furColor(c: Cell, def: CatDef, m: Metrics): string {
       break;
     }
   }
-  if (part === 'legFar') out = darken(out, 0.18);
+  // susam: sırtta ve kuyruk ucunda birkaç koyu benek
+  if (def.shape?.sesame && ((isBody && ly === 2 && (lx === 3 || lx === 6)) || (isBody && ly === 3 && lx === 5) || (isTail && ly === 1))) out = '#4a3e44';
+  if (part === 'legFar') return darken(out, 0.18);
+  // ışık yukarıdan: sırt ve alın açık, karnın altı koyu
+  if (isBody) return ly <= 1 ? lighten(out, 0.14) : ly >= m.h - 2 ? darken(out, 0.08) : out;
+  if (isHead) return ly === 0 ? lighten(out, 0.1) : ly >= 4 ? darken(out, 0.05) : out;
   return out;
 }
 
@@ -339,6 +422,10 @@ function cellColor(c: Cell, def: CatDef, m: Metrics): string {
       return c.lx < 4 ? col.eyes : col.eyes2 ?? col.eyes;
     case 'K':
       return PUPIL;
+    case 'M': {
+      const tone = col.mane ?? col.light ?? lighten(col.base, 0.2);
+      return (c.lx + c.ly) % 4 === 0 ? darken(tone, 0.12) : tone;
+    }
     case 'N':
       return col.nose ?? (luma(col.base) < 70 ? '#5a3a44' : '#ec8c98');
     default:
@@ -346,7 +433,7 @@ function cellColor(c: Cell, def: CatDef, m: Metrics): string {
   }
 }
 
-/** Bir kedinin tüm karelerini tek yatay şeritte çizer; ribbon verilirse kulak arasına kurdele takar */
+/** Bir kedinin tüm karelerini tek yatay şeritte çizer; ribbon verilirse kulağına kurdele takar */
 export function renderCatSheet(def: CatDef, ribbon: string | null = null): PixelCanvas {
   const sheet = new PixelCanvas(CAT_W * CAT_FRAMES.length, CAT_H);
   CAT_FRAMES.forEach((frame, i) => {
@@ -358,8 +445,8 @@ export function renderCatSheet(def: CatDef, ribbon: string | null = null): Pixel
       }
     if (ribbon) {
       const ox = i * CAT_W + hx;
-      for (const [x, y] of [[2, -3], [6, -3], [2, -2], [3, -2], [5, -2], [6, -2], [2, -1], [6, -1]]) sheet.px(ox + x, hy + y, ribbon);
-      sheet.px(ox + 4, hy - 2, darken(ribbon, 0.35));
+      for (const [x, y] of [[4, -2], [8, -2], [4, -1], [5, -1], [7, -1], [8, -1], [4, 0], [8, 0]]) sheet.px(ox + x, hy + y, ribbon);
+      sheet.px(ox + 6, hy - 1, darken(ribbon, 0.35));
     }
   });
   return sheet;

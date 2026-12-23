@@ -130,7 +130,7 @@ export class AlbumScene extends Phaser.Scene {
     const c = this.add.container(x, y);
     c.add(panel(this, 0, 0, CARD_W, CARD_H, friend ? 'card' : 'card_dim'));
     c.add(this.add.rectangle(2, CARD_H - 6, CARD_W - 4, 3, Phaser.Display.Color.HexStringToColor(RARITY_COLORS[def.rarity]).color).setOrigin(0));
-    const sprite = this.add.image(CARD_W / 2, 30, (seen ? 'cat_' : 'sil_') + def.key, friend ? 'idle' : 'loaf').setOrigin(0.5, 1);
+    const sprite = this.add.image(CARD_W / 2, 30, (seen ? 'cat_' : 'sil_') + def.key, friend ? 'idle' : 'sit').setOrigin(0.5, 1);
     if (seen && !friend) sprite.setAlpha(0.55);
     c.add(sprite);
     c.add(makeText(this, 3, 2, String(def.id).padStart(2, '0'), 7, friend ? C.ink : C.inkSoft));
@@ -207,7 +207,7 @@ export class AlbumScene extends Phaser.Scene {
     const spriteY = wide ? y + 78 : y + 70;
     d.add(this.add.image(spriteX, spriteY - 30, 'glow').setScale(1.1).setAlpha(friend ? 0.5 : 0));
     // siluet ayrı doku: renk boyama (tint) Canvas çizicide desteklenmiyor
-    const sprite = this.add.image(spriteX, spriteY, (seen ? 'cat_' : 'sil_') + def.key, friend ? 'idle' : 'loaf').setOrigin(0.5, 1).setScale(3);
+    const sprite = this.add.image(spriteX, spriteY, (seen ? 'cat_' : 'sil_') + def.key, friend ? 'idle' : 'sit').setOrigin(0.5, 1).setScale(3);
     d.add(sprite);
     if (friend) this.tweens.add({ targets: sprite, scaleY: { from: 2.9, to: 3 }, yoyo: true, repeat: -1, duration: 900 });
 

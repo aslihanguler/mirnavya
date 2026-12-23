@@ -15,6 +15,8 @@ import { sfx } from '../systems/audio';
 import { save } from '../systems/save';
 import { pickYardFriends, planDay } from '../systems/spawner';
 import { joystick, runtime } from '../systems/state';
+import { Ambience } from '../world/ambience';
+import { bakeGround } from '../world/groundOverlay';
 import { buildTown, type Town } from '../world/town';
 import { tilesetRef } from './BootScene';
 
@@ -30,12 +32,12 @@ export interface DaySummary {
 
 /** Saat → gün ışığı rengi (MULTIPLY) */
 const LIGHT: [number, string][] = [
-  [DAY_START, '#ffd8c4'],
-  [9 * 60, '#fff6ee'],
-  [12 * 60, '#ffffff'],
-  [16 * 60, '#fff2e0'],
-  [18 * 60, '#ffcc98'],
-  [DUSK, '#e8a4a8'],
+  [DAY_START, '#ffeeda'],
+  [8 * 60 + 30, '#fffaf4'],
+  [10 * 60, '#ffffff'],
+  [16 * 60, '#fff8ea'],
+  [18 * 60, '#ffd6a4'],
+  [DUSK, '#eaaaae'],
   [DAY_END, '#8a84c4'],
   [DAY_FORCE_END, '#5c5498'],
 ];
@@ -50,6 +52,9 @@ function lightAt(min: number): string {
   return LIGHT[LIGHT.length - 1][1];
 }
 
+/** Pişirilmiş zemin parçalarının konumları; harita her gün aynı olduğu için bir kez üretilir */
+let ground: { key: string; x: number; y: number }[] | null = null;
+
 type Keys = Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd' | 'shift' | 'space' | 'c' | 'q' | 'e' | 'f' | 'b' | 'p' | 'v' | 'enter', Phaser.Input.Keyboard.Key>;
 
 export class GameScene extends Phaser.Scene {
@@ -60,7 +65,7 @@ export class GameScene extends Phaser.Scene {
   private layer!: Phaser.Tilemaps.TilemapLayer;
   private keys!: Keys;
   private overlay!: Phaser.GameObjects.Rectangle;
-  private glows: Phaser.GameObjects.Image[] = [];
+  private ambience!: Ambience;
   private waterT = 0;
   private waterPhase = 0;
   private dayEnded = false;
@@ -87,7 +92,6 @@ export class GameScene extends Phaser.Scene {
     if (save.data.pantry[runtime.foodSel] <= 0) runtime.foodSel = FOOD_ORDER.find((f) => save.data.pantry[f] > 0) ?? 'kuru';
     this.cats = [];
     this.bowls = [];
-    this.glows = [];
     this.dayEnded = false;
     this.warned = { dusk: false, night: false };
     this.summary = { day, fed: 0, newFriends: [], newSeen: [], healed: 0, xp: 0, levelFrom: save.level };
@@ -103,20 +107,21 @@ export class GameScene extends Phaser.Scene {
     runtime.nearVet = false;
 
     this.town = buildTown();
-    const map = this.make.tilemap({ data: this.town.tiles, tileWidth: TILE, tileHeight: TILE });
+    // karo katmanında yalnızca hareketli su kalır, gerisi zemin parçalarında
+    const water = this.town.tiles.map((row) => row.map((t) => (COLLIDE_TILES.includes(t as never) ? t : -1)));
+    const map = this.make.tilemap({ data: water, tileWidth: TILE, tileHeight: TILE });
     const ts = map.addTilesetImage('tiles', 'tiles', TILE, TILE, 0, 0)!;
     this.layer = map.createLayer(0, ts, 0, 0)!;
     this.layer.setCollision(COLLIDE_TILES);
     this.layer.setDepth(-100);
+    ground ??= bakeGround(this.town.tiles, tilesetRef.tex!.getCanvas()).map((c, i) => {
+      this.textures.addCanvas('zemin' + i, c.canvas);
+      return { key: 'zemin' + i, x: c.x, y: c.y };
+    });
     this.physics.world.setBounds(0, 0, MAP_W * TILE, MAP_H * TILE);
 
-    for (const p of this.town.props) {
-      const img = this.add.image(p.x, p.y, p.key).setOrigin(0.5, 1).setFlipX(!!p.flip);
-      img.setDepth(p.key === 'pond' ? -50 : p.y);
-      if (p.key === 'lamp' || p.key === 'fener_direk') {
-        this.glows.push(this.add.image(p.x, p.y - (p.key === 'lamp' ? 26 : 28), 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(20001).setAlpha(0).setScale(1.3));
-      }
-    }
+    this.ambience = new Ambience(this, this.town);
+    for (const c of ground) this.ambience.track(this.add.image(c.x, c.y, c.key).setOrigin(0).setDepth(-99));
     const blockers = this.physics.add.staticGroup();
     for (const b of this.town.blockers) {
       const z = this.add.zone(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h);
@@ -672,8 +677,7 @@ export class GameScene extends Phaser.Scene {
 
     // ışık
     this.overlay.fillColor = hexToInt(lightAt(min));
-    const night = Phaser.Math.Clamp((min - (DUSK - 30)) / 90, 0, 1);
-    for (const g of this.glows) g.setAlpha(night * (0.85 + Math.sin(_t / 300 + g.x) * 0.05));
+    this.ambience.update(dt, min);
 
     if (!this.dayEnded) {
       if (min >= DUSK && !this.warned.dusk) {

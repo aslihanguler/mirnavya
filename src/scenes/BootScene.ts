@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { CAT_FRAMES, CAT_H, CAT_W, renderCatSheet } from '../art/catSprite';
+import { castShadow, hasShadow, litWindows, SWAY_FRAMES, swayFrames, SWAYING } from '../art/derive';
 import { PixelCanvas } from '../art/pixel';
 import { BIKE_FRAMES, BIKE_H, BIKE_W, PLAYER_FRAMES, PLAYER_H, PLAYER_W, renderBikeSheet, renderPlayerSheet } from '../art/playerSprite';
 import { renderProps } from '../art/props';
@@ -49,22 +50,33 @@ export class BootScene extends Phaser.Scene {
     for (const def of CATS) {
       const sheet = renderCatSheet(def);
       addSheet(this, 'cat_' + def.key, sheet, CAT_W, CAT_H, CAT_FRAMES);
-      // albümdeki "görülmedi" siluetleri
-      sheet.recolor(() => '#6a5a6a');
-      addSheet(this, 'sil_' + def.key, sheet, CAT_W, CAT_H, CAT_FRAMES);
+      // albümdeki "görülmedi" silueti (yalnızca oturan kare)
+      const sil = new PixelCanvas(CAT_W, CAT_H);
+      sil.blit(sheet, -CAT_FRAMES.indexOf('sit') * CAT_W, 0);
+      sil.recolor(() => '#6a5a6a');
+      addSheet(this, 'sil_' + def.key, sil, CAT_W, CAT_H, ['sit']);
     }
-    for (const [k, pc] of Object.entries({ ...renderProps(), ...renderQuarterProps() })) this.textures.addCanvas(k, pc.toCanvas());
+    for (const [k, pc] of Object.entries({ ...renderProps(), ...renderQuarterProps() })) {
+      this.textures.addCanvas(k, pc.toCanvas());
+      if (hasShadow(k)) this.textures.addCanvas('sh_' + k, castShadow(pc).toCanvas());
+      if (k.startsWith('house_')) this.textures.addCanvas('lit_' + k, litWindows(pc).toCanvas());
+      if (SWAYING.includes(k)) addSheet(this, 'sway_' + k, swayFrames(pc), pc.w + 2, pc.h, SWAY_FRAMES);
+    }
     for (const [k, pc] of Object.entries(renderUi())) this.textures.addCanvas(k, pc.toCanvas());
     glowTexture(this);
 
     const f = (key: string, names: string[]) => names.map((frame) => ({ key, frame }));
+    for (const k of SWAYING) this.anims.create({ key: 'sway_' + k, frames: f('sway_' + k, ['s0', 's1', 's0', 's2']), frameRate: 1.4, repeat: -1 });
     for (const dir of ['down', 'up', 'side']) {
       this.anims.create({ key: 'p_' + dir, frames: f('player', [`${dir}_1`, `${dir}_0`, `${dir}_2`, `${dir}_0`]), frameRate: 8, repeat: -1 });
     }
     for (const def of CATS) {
       const k = 'cat_' + def.key;
-      this.anims.create({ key: def.key + '_walk', frames: f(k, ['walk1', 'walk2']), frameRate: 6, repeat: -1 });
-      this.anims.create({ key: def.key + '_run', frames: f(k, ['walk1', 'walk2']), frameRate: 13, repeat: -1 });
+      this.anims.create({ key: def.key + '_walk', frames: f(k, ['walk1', 'walk2', 'walk3', 'walk4']), frameRate: 9, repeat: -1 });
+      this.anims.create({ key: def.key + '_run', frames: f(k, ['walk1', 'walk2', 'walk3', 'walk4']), frameRate: 20, repeat: -1 });
+      this.anims.create({ key: def.key + '_sit', frames: f(k, ['sit', 'sit', 'sit', 'sit', 'sit', 'sit', 'blink']), frameRate: 3, repeat: -1 });
+      this.anims.create({ key: def.key + '_groom', frames: f(k, ['groom1', 'groom2', 'groom1', 'groom2', 'groom1', 'sit']), frameRate: 4, repeat: -1 });
+      this.anims.create({ key: def.key + '_play', frames: f(k, ['sit', 'play', 'sit', 'play', 'play']), frameRate: 5, repeat: -1 });
       this.anims.create({ key: def.key + '_idle', frames: f(k, ['idle', 'idle', 'idle', 'idle2', 'idle', 'idle2']), frameRate: 2, repeat: -1 });
       this.anims.create({ key: def.key + '_eat', frames: f(k, ['eat', 'eat', 'eat', 'idle']), frameRate: 4, repeat: -1 });
     }

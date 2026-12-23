@@ -13,7 +13,7 @@ import { Button, makeText, panel, Panel, refreshTextResolution, stars } from '..
 import type { DaySummary, GameScene } from './GameScene';
 
 const JOY_R = 20;
-const PANEL_W = 78;
+const PANEL_W = 86;
 
 /** Eşya ikonları: [doku, kare] */
 const UNLOCK_ICONS: Record<UnlockId, [string, string?]> = {
@@ -91,7 +91,7 @@ export class UIScene extends Phaser.Scene {
     this.clockPanel = panel(this, 0, 0, PANEL_W, 22, 'panel_dark');
     this.timeIcon = this.add.image(0, 0, 'ic_sun');
     this.dayText = makeText(this, 0, 0, 'Gün 1', 8, C.cream);
-    this.clockText = makeText(this, 0, 0, '07:00', 8, '#f8d890');
+    this.clockText = makeText(this, 0, 0, '07:00', 8, '#f8d890').setOrigin(1, 0);
     this.statusText = makeText(this, 0, 0, '', 7, C.cream, { stroke: C.ink, strokeThickness: 3 });
     this.levelText = makeText(this, 0, 0, 'Sv 1', 7, '#ffe680');
     this.xpBar = this.add.graphics();
@@ -102,6 +102,7 @@ export class UIScene extends Phaser.Scene {
     levelHit.setName('levelHit');
 
     this.albumBtn = new Button(this, 0, 0, { w: 32, h: 26, icon: 'ic_paw', label: '0/50', textSize: 7, onClick: () => this.openAlbum() });
+    this.albumBtn.icon!.y -= 3; // pati sayının üstüne binmesin
     this.soundBtn = new Button(this, 0, 0, { w: 18, h: 18, icon: 'ic_sound_on', onClick: () => this.toggleSound() });
     this.foodBtn = new Button(this, 0, 0, { w: 38, h: 38, tex: 'rbtn', icon: 'food_kuru', iconScale: 1.3, onClick: () => this.game.events.emit('ui-food') });
     this.foodBadge = panel(this, 0, 0, 18, 12, 'panel_dark');
@@ -182,9 +183,9 @@ export class UIScene extends Phaser.Scene {
     this.clockPanel.setPosition(ml, mt);
     this.timeIcon.setPosition(ml + 10, mt + 11);
     this.dayText.setPosition(ml + 19, mt + 2);
-    this.clockText.setPosition(ml + 50, mt + 2);
+    this.clockText.setPosition(ml + PANEL_W - 4, mt + 2);
     this.levelText.setPosition(ml + 19, mt + 11);
-    this.xpBar.setPosition(ml + 40, mt + 14);
+    this.xpBar.setPosition(ml + PANEL_W - 38, mt + 14);
     (this.hud.getByName('levelHit') as Phaser.GameObjects.Zone).setPosition(ml, mt);
     this.xpShown = -1;
     // ilaç çantası saat panelinin altında
