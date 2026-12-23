@@ -64,6 +64,8 @@ export function planDay(day: number, town: Town, rng: Rng): CatSpawn[] {
     }
   }
 
+  // Uğur Feneri: nadir kedilerin seçilme ağırlığı iki katına çıkar
+  const luck = save.hasSet('cin') ? 2 : 1;
   const unlocked = CATS.filter((c) => friends >= RARITY_UNLOCK[c.rarity]);
   const tryPoint = (p: SpawnPoint): void => {
     if (out.some((s) => Math.hypot(s.x - p.x, s.y - p.y) < 48)) return;
@@ -71,7 +73,7 @@ export function planDay(day: number, town: Town, rng: Rng): CatSpawn[] {
     if (!pool.length) return;
     const def = weightedPick(
       pool,
-      (c) => RARITY_WEIGHT[c.rarity] * (save.isFriend(c.key) ? 0.35 : 1) * (save.data.seen[c.key] ? 1 : 1.4),
+      (c) => RARITY_WEIGHT[c.rarity] * (c.rarity >= 3 ? luck : 1) * (save.isFriend(c.key) ? 0.35 : 1) * (save.data.seen[c.key] ? 1 : 1.4),
       rng,
     );
     chosen.add(def.key);
@@ -94,8 +96,9 @@ export function planDay(day: number, town: Town, rng: Rng): CatSpawn[] {
   return out;
 }
 
-/** Bahçede dolaşacak dost kediler */
-export function pickYardFriends(rng: Rng, max: number): CatDef[] {
-  const keys = rng.shuffle(Object.keys(save.data.friends));
-  return keys.slice(0, max).map((k) => CAT_BY_KEY[k]).filter(Boolean);
+/** Bahçede dolaşacak dost kediler: sevilmeye başlanan kedi, bağı artana kadar bahçede kalır */
+export function pickYardFriends(rng: Rng): CatDef[] {
+  const inProgress = (k: string) => (save.data.friends[k].pets ? 1 : 0);
+  const keys = rng.shuffle(Object.keys(save.data.friends)).sort((a, b) => inProgress(b) - inProgress(a));
+  return keys.map((k) => CAT_BY_KEY[k]).filter(Boolean);
 }

@@ -3,6 +3,7 @@ import { CAT_FRAMES, CAT_H, CAT_W, renderCatSheet } from '../art/catSprite';
 import { PixelCanvas } from '../art/pixel';
 import { BIKE_FRAMES, BIKE_H, BIKE_W, PLAYER_FRAMES, PLAYER_H, PLAYER_W, renderBikeSheet, renderPlayerSheet } from '../art/playerSprite';
 import { renderProps } from '../art/props';
+import { applyRibbons } from '../art/ribbons';
 import { renderQuarterProps } from '../art/quarters';
 import { renderTileset, TILE, TILE_COUNT } from '../art/tiles';
 import { renderUi } from '../art/ui';
@@ -69,6 +70,7 @@ export class BootScene extends Phaser.Scene {
     }
 
     save.load();
+    applyRibbons(this);
     this.scene.start('Title');
   }
 }

@@ -97,7 +97,7 @@ function drawLeg(g: Grid, x: number, yb: number, legLen: number, far: boolean): 
   g.stamp(['.OO.'], x, y + 1, part, 0, legLen + 1);
 }
 
-function compose(def: CatDef, frame: CatFrame): { g: Grid; m: Metrics } {
+function compose(def: CatDef, frame: CatFrame): { g: Grid; m: Metrics; hx: number; hy: number } {
   const s = def.shape ?? {};
   const big = s.size === 'big';
   const w = big ? 14 : 12;
@@ -159,7 +159,7 @@ function compose(def: CatDef, frame: CatFrame): { g: Grid; m: Metrics } {
     else if (closed && c.ch === 'K') c.ch = 'O';
     if (s.flatFace && c.ch === 'W') c.ch = 'H';
   }
-  return { g, m: { w, h } };
+  return { g, m: { w, h }, hx, hy };
 }
 
 const WHITE = '#f8f5ee';
@@ -346,16 +346,21 @@ function cellColor(c: Cell, def: CatDef, m: Metrics): string {
   }
 }
 
-/** Bir kedinin tüm karelerini tek yatay şeritte çizer */
-export function renderCatSheet(def: CatDef): PixelCanvas {
+/** Bir kedinin tüm karelerini tek yatay şeritte çizer; ribbon verilirse kulak arasına kurdele takar */
+export function renderCatSheet(def: CatDef, ribbon: string | null = null): PixelCanvas {
   const sheet = new PixelCanvas(CAT_W * CAT_FRAMES.length, CAT_H);
   CAT_FRAMES.forEach((frame, i) => {
-    const { g, m } = compose(def, frame);
+    const { g, m, hx, hy } = compose(def, frame);
     for (let y = 0; y < g.h; y++)
       for (let x = 0; x < g.w; x++) {
         const c = g.cells[y * g.w + x];
         if (c) sheet.px(i * CAT_W + x, y, cellColor(c, def, m));
       }
+    if (ribbon) {
+      const ox = i * CAT_W + hx;
+      for (const [x, y] of [[2, -3], [6, -3], [2, -2], [3, -2], [5, -2], [6, -2], [2, -1], [6, -1]]) sheet.px(ox + x, hy + y, ribbon);
+      sheet.px(ox + 4, hy - 2, darken(ribbon, 0.35));
+    }
   });
   return sheet;
 }

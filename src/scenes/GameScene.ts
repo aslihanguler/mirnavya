@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
 import { mix, hexToInt, Rng } from '../art/color';
+import { applyRibbons } from '../art/ribbons';
 import { COLLIDE_TILES, drawWaterTile, T, TILE } from '../art/tiles';
 import { calcZoom, DAY_END, DAY_FORCE_END, DAY_START, DUSK, FONT, GAME_MIN_PER_SEC, MAP_H, MAP_W, MAX_BOWLS, NOISY_SPEED, NOISY_SPEED_PATIK } from '../config';
 import { RARITY_NAMES, ZONE_NAMES, type CatDef, type Zone } from '../data/cats';
+import { BOND_HEALTHY, friendTrust, giftFor, PETS_PER_BOND } from '../data/bonds';
 import { FOOD_ORDER, FOODS, type FoodId } from '../data/foods';
-import { AILMENT_IDS, AILMENTS, medkitLimits, REMEDIES, REMEDY_ORDER, SICK_CHANCE_YARD } from '../data/health';
+import { AILMENT_IDS, AILMENTS, medkitLimits, REMEDIES, REMEDY_ORDER, SICK_CHANCE_YARD, SICK_TRUST_CAP } from '../data/health';
 import { unlocksAt, XP } from '../data/levels';
 import { Cat, type CatWorld } from '../entities/Cat';
 import { FoodBowl } from '../entities/FoodBowl';
@@ -48,7 +50,7 @@ function lightAt(min: number): string {
   return LIGHT[LIGHT.length - 1][1];
 }
 
-type Keys = Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd' | 'shift' | 'space' | 'c' | 'q' | 'e' | 'f' | 'b' | 'p' | 'enter', Phaser.Input.Keyboard.Key>;
+type Keys = Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd' | 'shift' | 'space' | 'c' | 'q' | 'e' | 'f' | 'b' | 'p' | 'v' | 'enter', Phaser.Input.Keyboard.Key>;
 
 export class GameScene extends Phaser.Scene {
   town!: Town;
@@ -67,6 +69,8 @@ export class GameScene extends Phaser.Scene {
   private world!: CatWorld;
   /** Şu an tedavi edilebilecek, en yakındaki hasta kedi */
   private healCat: Cat | null = null;
+  /** Şu an sevilebilecek, en yakındaki bahçe dostu */
+  private petCat: Cat | null = null;
   /** Oyuncunun içinde bulunduğu mahalle (giriş bildirimi için) */
   private quarter: Zone | null = null;
   private callReadyAt = 0;
@@ -92,6 +96,9 @@ export class GameScene extends Phaser.Scene {
     runtime.riding = false;
     runtime.callCooldown = 0;
     this.healCat = null;
+    this.petCat = null;
+    runtime.pet = false;
+    applyRibbons(this);
     runtime.heal = null;
     runtime.nearVet = false;
 
@@ -137,6 +144,8 @@ export class GameScene extends Phaser.Scene {
       onSickCap: (cat) => this.onSickCap(cat),
       noisySpeed: NOISY_SPEED,
       catnip: false,
+      trustBonus: 1,
+      forgiving: false,
       hearts: (x, y, n) => this.hearts(x, y, n),
     };
 
@@ -154,7 +163,7 @@ export class GameScene extends Phaser.Scene {
     const K = Phaser.Input.Keyboard.KeyCodes;
     this.keys = kb.addKeys({
       up: K.UP, down: K.DOWN, left: K.LEFT, right: K.RIGHT, w: K.W, a: K.A, s: K.S, d: K.D,
-      shift: K.SHIFT, space: K.SPACE, c: K.C, q: K.Q, e: K.E, f: K.F, b: K.B, p: K.P, enter: K.ENTER,
+      shift: K.SHIFT, space: K.SPACE, c: K.C, q: K.Q, e: K.E, f: K.F, b: K.B, p: K.P, v: K.V, enter: K.ENTER,
     }) as Keys;
     this.keys.space.on('down', () => this.placeFood());
     this.keys.c.on('down', () => this.toggleCrouch());
@@ -163,6 +172,7 @@ export class GameScene extends Phaser.Scene {
     this.keys.f.on('down', () => this.healNearest());
     this.keys.b.on('down', () => this.toggleBike());
     this.keys.p.on('down', () => this.callCats());
+    this.keys.v.on('down', () => this.petNearest());
     this.keys.enter.on('down', () => {
       if (runtime.nearVet) this.visitVet();
       else if (runtime.nearDoor) this.game.events.emit('door-request');
@@ -178,6 +188,7 @@ export class GameScene extends Phaser.Scene {
       ['ui-vet', () => this.visitVet()],
       ['ui-bike', () => this.toggleBike()],
       ['ui-pispis', () => this.callCats()],
+      ['ui-pet', () => this.petNearest()],
     ];
     for (const [n, h] of handlers) ev.on(n, h);
     this.scale.on('resize', this.onResize, this);
@@ -188,7 +199,10 @@ export class GameScene extends Phaser.Scene {
 
     if (!this.scene.isActive('UI')) this.scene.launch('UI');
     this.game.events.emit('day-start', day);
+    this.deliverMedicine();
     this.time.delayedCall(900, () => this.morningHints());
+    // koleksiyon ödüllerinden önceki kayıtlarda tamamlanmış setler
+    this.time.delayedCall(1500, () => this.celebrateSets());
   }
 
   // ——— kurulum ———
@@ -202,18 +216,27 @@ export class GameScene extends Phaser.Scene {
         continue;
       }
       const remembered = save.data.trust[s.def.key] ?? 0;
-      let trust = remembered * 0.6;
-      if (save.isFriend(s.def.key)) trust = Math.max(trust, 50);
+      let trust = remembered * (save.hasSet('efsane') ? 1 : 0.6);
+      if (save.has('fisilti')) trust = Math.max(trust, 25);
+      const bond = save.data.friends[s.def.key]?.bond ?? 0;
+      // tam hatırlanan güven dostu mamasız geri getirmesin
+      if (bond) trust = friendTrust(bond);
+      if (bond >= BOND_HEALTHY) s.ailment = undefined;
+      if (s.ailment) trust = Math.min(trust, SICK_TRUST_CAP);
       this.cats.push(new Cat(this, s.def, s.x, s.y, { trust, start: s.start, end: s.end, zoom, ailment: s.ailment }));
     }
     // bugün sokakta da dolaşacak bir tür bahçede ikinci kez görünmesin
     const inTown = new Set(plan.map((s) => s.def.key));
-    const friends = pickYardFriends(rng, 8).filter((d) => !inTown.has(d.key)).slice(0, Math.min(save.has('kedievi') ? 8 : 5, this.town.homeSpots.length));
+    const friends = pickYardFriends(rng).filter((d) => !inTown.has(d.key)).slice(0, Math.min(save.has('kedievi') ? 8 : 5, this.town.homeSpots.length));
     friends.forEach((def, i) => {
       const spot = this.town.homeSpots[i];
       // bahçedeki dostlar da arada bir hastalanır
-      const ailment = day >= 3 && rng.chance(SICK_CHANCE_YARD) ? rng.pick(AILMENT_IDS) : undefined;
-      this.cats.push(new Cat(this, def, spot.x, spot.y, { trust: 100, start: DAY_START, end: Infinity, yardFriend: true, zoom, ailment }));
+      const info = save.data.friends[def.key];
+      const sick = day >= 3 && rng.chance(SICK_CHANCE_YARD) && info.bond < BOND_HEALTHY;
+      const ailment = sick ? rng.pick(AILMENT_IDS) : undefined;
+      const cat = new Cat(this, def, spot.x, spot.y, { trust: 100, start: DAY_START, end: Infinity, yardFriend: true, zoom, ailment });
+      cat.wantsPet = info.petDay !== day;
+      this.cats.push(cat);
     });
   }
 
@@ -262,6 +285,9 @@ export class GameScene extends Phaser.Scene {
       this.time.delayedCall(4200, () => this.toast('Bazı kediler hasta! Başlarındaki işaretten anlayabilirsin.', 3800));
       this.time.delayedCall(8200, () => this.toast('Komşudaki Veteriner (çatısı yeşil artılı ev) sana ilaç verir.', 4200));
     }
+    if (this.cats.some((c) => c.wantsPet) && save.hint('petIntro')) {
+      this.time.delayedCall(4200, () => this.toast('Bahçende başında kalp olan dostlarını sev: bağınız güçlenir!', 4200));
+    }
     const sickFriend = sick.find((c) => c.yardFriend);
     if (sickFriend) this.time.delayedCall(day === 1 ? 12000 : 4400, () => this.toast(`Bahçendeki ${sickFriend.def.name} hasta görünüyor...`, 3200));
   }
@@ -299,7 +325,7 @@ export class GameScene extends Phaser.Scene {
     }
     let pt = this.player.frontPoint(12);
     if (!this.isFree(pt.x, pt.y)) pt = { x: this.player.x, y: this.player.y + 3 };
-    const bowl = new FoodBowl(this, pt.x, pt.y, food);
+    const bowl = new FoodBowl(this, pt.x, pt.y, food, save.has('ciftkap') ? 2 : 1);
     this.bowls.push(bowl);
     pantry[food]--;
     save.persist();
@@ -395,28 +421,81 @@ export class GameScene extends Phaser.Scene {
     const day = save.data.day;
     const given = save.data.vetDay !== day;
     if (given) {
-      const lim = medkitLimits(save.has('ilac'));
-      for (const r of REMEDY_ORDER) save.data.medkit[r] = Math.min(lim.max, save.data.medkit[r] + lim.daily);
-      save.data.vetDay = day;
-      save.persist();
+      this.fillMedkit();
       sfx.chime();
     } else sfx.click();
     this.game.events.emit('vet-visit', given);
   }
 
+  private fillMedkit(): void {
+    const lim = medkitLimits(save.has('ilac'));
+    for (const r of REMEDY_ORDER) save.data.medkit[r] = Math.min(lim.max, save.data.medkit[r] + lim.daily);
+    save.data.vetDay = save.data.day;
+    save.persist();
+  }
+
+  /** Gezici Veteriner (26. seviye): ilaçlar sabah kapıya gelir */
+  private deliverMedicine(): void {
+    if (save.has('gezgin') && save.data.vetDay !== save.data.day) this.fillMedkit();
+  }
+
+  /** Bahçedeki dostu sev: bağ ilerler, bağı güçlü olanlar hediye getirir */
+  petNearest(): void {
+    const cat = this.petCat;
+    if (!cat || this.dayEnded || this.player.locked) return;
+    const { key, name, fav } = cat.def;
+    const raised = save.pet(key);
+    const info = save.data.friends[key];
+    cat.pet();
+    sfx.purr();
+    this.hearts(cat.x, cat.y - 14, 4);
+    const gift = giftFor(info.bond);
+    if (gift.food) {
+      save.data.pantry[fav] += gift.food;
+      const got = [`${gift.food} ${FOODS[fav].name.toLowerCase()}`];
+      if (gift.remedy) {
+        const kit = save.data.medkit;
+        const r = [...REMEDY_ORDER].sort((a, b) => kit[a] - kit[b])[0];
+        if (kit[r] < medkitLimits(save.has('ilac')).max) {
+          kit[r]++;
+          got.push(`1 ${REMEDIES[r].name.toLowerCase()}`);
+        }
+      }
+      this.toast(`${name} sana ${got.join(' ve ')} getirdi!`, 2800);
+    } else if (!raised) this.toast(`${name} mırıldanıyor... Bağ: ${info.pets}/${PETS_PER_BOND}`, 2200);
+    if (raised) {
+      applyRibbons(this);
+      this.game.events.emit('new-friend', cat.def, false, info.bond, true);
+    }
+    this.gainXp(XP.pet, cat.x, cat.y - 22);
+  }
+
+  /** Yeni tamamlanan koleksiyonların ödülünü göster */
+  private celebrateSets(): void {
+    const done = save.claimSets();
+    if (!done.length) return;
+    save.persist();
+    for (const s of done) this.game.events.emit('set-complete', s);
+  }
+
   private onBefriend(cat: Cat): void {
+    const before = save.data.friends[cat.def.key]?.bond ?? 0;
     const isNew = save.addFriend(cat.def.key);
+    const bond = save.data.friends[cat.def.key].bond;
+    applyRibbons(this);
     save.data.trust[cat.def.key] = 100;
     save.persist();
     if (isNew) this.summary.newFriends.push(cat.def);
     sfx.chime();
     this.hearts(cat.x, cat.y - 16, 5);
-    this.game.events.emit('new-friend', cat.def, isNew, save.data.friends[cat.def.key].bond);
+    this.game.events.emit('new-friend', cat.def, isNew, bond, bond > before);
     this.gainXp(isNew ? XP.friend : XP.bond, cat.x, cat.y - 22);
+    if (isNew) this.celebrateSets();
   }
 
   /** XP ver, uçan yazı göster; seviye atlandıysa hediye ve bildirim */
-  private gainXp(n: number, x: number, y: number): void {
+  private gainXp(base: number, x: number, y: number): void {
+    const n = save.hasSet('nadir') ? Math.round(base * 1.25) : base;
     const up = save.addXp(n);
     this.summary.xp += n;
     const zoom = (this.registry.get('zoom') as number) ?? 2;
@@ -455,11 +534,12 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (this.time.now < this.callReadyAt) return;
-    this.callReadyAt = this.time.now + 12000;
+    const whistle = save.has('duduk');
+    this.callReadyAt = this.time.now + (whistle ? 6000 : 12000);
     sfx.pispis();
     let n = 0;
     for (const c of this.cats) {
-      if (Math.hypot(c.x - this.player.x, c.y - this.player.y) < 130 && c.call()) n++;
+      if (Math.hypot(c.x - this.player.x, c.y - this.player.y) < (whistle ? 220 : 130) && c.call(whistle ? 9000 : 5000)) n++;
     }
     const zoom = (this.registry.get('zoom') as number) ?? 2;
     const t = this.add
@@ -525,7 +605,8 @@ export class GameScene extends Phaser.Scene {
 
   update(_t: number, deltaMs: number): void {
     const dt = Math.min(deltaMs, 50) / 1000;
-    if (!this.dayEnded) runtime.minutes += dt * GAME_MIN_PER_SEC;
+    // Sıcak Semaver: günler %20 uzun
+    if (!this.dayEnded) runtime.minutes += (dt * GAME_MIN_PER_SEC) / (save.hasSet('rus') ? 1.2 : 1);
     const min = runtime.minutes;
 
     // girdi: klavye öncelikli, yoksa joystick
@@ -546,7 +627,9 @@ export class GameScene extends Phaser.Scene {
     runtime.sneaking = mag > 0 && sneak;
 
     this.world.minutes = min;
-    this.world.noisySpeed = save.has('patik') ? NOISY_SPEED_PATIK : NOISY_SPEED;
+    this.world.noisySpeed = save.has('motor') ? Infinity : save.has('patik') ? NOISY_SPEED_PATIK : NOISY_SPEED;
+    this.world.trustBonus = save.hasSet('tum') ? 1.5 : 1;
+    this.world.forgiving = save.hasSet('turk');
     this.world.catnip = save.has('kediotu');
     runtime.riding = this.player.riding;
     runtime.callCooldown = Math.max(0, (this.callReadyAt - this.time.now) / 1000);
@@ -560,17 +643,16 @@ export class GameScene extends Phaser.Scene {
     const vet = this.town.vetDoor;
     runtime.nearVet = !this.dayEnded && Math.hypot(this.player.x - vet.x, this.player.y - vet.y) < 20;
 
-    // en yakın tedavi edilebilir hasta kedi
-    let best: Cat | null = null;
-    let bestD = Infinity;
-    if (!this.dayEnded && !this.player.locked) {
-      for (const c of this.cats) {
-        if (!c.canHeal(this.player)) continue;
-        const cd = Math.hypot(c.x - this.player.x, c.y - this.player.y);
-        if (cd < bestD) { best = c; bestD = cd; }
-      }
-    }
+    // en yakın tedavi edilebilir hasta kedi ve sevilebilir bahçe dostu
+    const nearest = (ok: (c: Cat) => boolean): Cat | null => {
+      if (this.dayEnded || this.player.locked) return null;
+      const dist = (c: Cat) => Math.hypot(c.x - this.player.x, c.y - this.player.y);
+      return this.cats.filter(ok).sort((a, b) => dist(a) - dist(b))[0] ?? null;
+    };
+    const best = nearest((c) => c.canHeal(this.player));
     this.healCat = best;
+    this.petCat = nearest((c) => c.canPet(this.player));
+    runtime.pet = !!this.petCat;
     if (best?.ailment) {
       const remedy = AILMENTS[best.ailment].remedy;
       runtime.heal = { name: best.def.name, remedy, has: save.data.medkit[remedy] > 0 };

@@ -26,6 +26,10 @@ export interface CatWorld {
   noisySpeed: number;
   /** Kedi Otu: mama daha uzaktan fark edilir, güven daha hızlı artar */
   catnip: boolean;
+  /** Altın Pati: güven artışı çarpanı */
+  trustBonus: number;
+  /** Nazar Boncuğu: ürken kedi güven kaybetmez */
+  forgiving: boolean;
   hearts(x: number, y: number, count: number): void;
 }
 
@@ -66,6 +70,8 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
   private sickCapWarned = false;
   /** Pışpış ile çağrıldıysa bu zamana kadar oyuncuya yaklaşır */
   private calledUntil = 0;
+  /** Bahçedeki dost bugün henüz sevilmedi (başında kalp görünür) */
+  wantsPet = false;
 
   constructor(scene: Phaser.Scene, def: CatDef, x: number, y: number, opts: { trust: number; start: number; end: number; yardFriend?: boolean; zoom: number; ailment?: AilmentId }) {
     super(scene, x, y, 'cat_' + def.key, 'idle');
@@ -133,10 +139,25 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
     return Math.hypot(p.x - this.x, p.y - this.y) < HEAL_RANGE;
   }
 
+  /** Bahçedeki dost şu an sevilebilir mi? */
+  canPet(p: Player): boolean {
+    return this.wantsPet && !this.ailment && this.mode === 'friend' && Math.hypot(p.x - this.x, p.y - this.y) < HEAL_RANGE;
+  }
+
+  pet(): void {
+    this.wantsPet = false;
+    this.halt();
+    this.target = null;
+    this.resting = false;
+    this.timer = 2.5;
+    this.modeT = 0;
+    this.still('happy');
+  }
+
   /** Pışpış: sakin kedi birkaç saniye merakla oyuncuya yaklaşır */
-  call(): boolean {
+  call(ms: number): boolean {
     if (!this.visible || this.yardFriend || !['idle', 'wander', 'loaf'].includes(this.mode)) return false;
-    this.calledUntil = Date.now() + 5000;
+    this.calledUntil = Date.now() + ms;
     this.trust = Math.min(this.trustCap, this.trust + 2);
     this.resting = false;
     this.target = null;
@@ -320,7 +341,8 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
           break;
         }
         const called = Date.now() < this.calledUntil;
-        if (((this.def.personality === 'merakli' && p.crouching) || called) && d < 120 && d > comfort * 1.2) {
+        const curious = this.def.personality === 'merakli' && p.crouching && d < 120;
+        if ((called || curious) && d > comfort * 1.2) {
           this.anim('walk');
           this.moveTo(p.x, p.y, this.walkSpeed * 0.7, comfort * 1.2);
           iconText = '?';
@@ -342,7 +364,7 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
       }
       case 'flee': {
         iconText = '!';
-        if (this.modeT < dt * 1.5) this.trust = Math.max(0, this.trust - 4);
+        if (this.modeT < dt * 1.5 && !w.forgiving) this.trust = Math.max(0, this.trust - 4);
         const len = d || 1;
         (this.body as Phaser.Physics.Arcade.Body).setVelocity((-dx / len) * this.runSpeed, (-dy / len) * this.runSpeed);
         this.setFlipX(dx > 0);
@@ -407,7 +429,7 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
           const food = FOODS[b.food];
           const fav = this.def.fav === b.food ? 1.6 : 1;
           const obur = this.def.personality === 'obur' ? 1.2 : 1;
-          const gain = food.value * fav * obur * (w.catnip ? 1.15 : 1) * (1 - 0.45 * this.shy);
+          const gain = food.value * fav * obur * (w.catnip ? 1.15 : 1) * w.trustBonus * (1 - 0.45 * this.shy);
           const cap = this.trustCap;
           if (this.ailment && this.trust + gain > cap && !this.sickCapWarned) {
             this.sickCapWarned = true;
@@ -476,6 +498,7 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
           this.modeT = 0;
           w.hearts(this.x, this.y - 14, 1);
         }
+        if (this.wantsPet && !this.ailment && d < 90) iconText = '♥';
         break;
       }
       case 'leave': {

@@ -3,6 +3,8 @@ import { calcZoom, C } from '../config';
 import {
   CATS, PERSONALITY_NAMES, RARITY_COLORS, RARITY_NAMES, RARITY_UNLOCK, TIME_NAMES, ZONE_NAMES, type CatDef, type Rarity,
 } from '../data/cats';
+import { BOND_MAX, BOND_PERKS, PETS_PER_BOND } from '../data/bonds';
+import { SETS } from '../data/collections';
 import { FOODS } from '../data/foods';
 import { save } from '../systems/save';
 import { safeInsets } from '../systems/state';
@@ -41,8 +43,8 @@ export class AlbumScene extends Phaser.Scene {
     const kb = this.input.keyboard!;
     kb.on('keydown-ESC', () => (this.detail ? this.closeDetail() : this.close()));
     kb.on('keydown-E', () => this.close());
-    kb.on('keydown-LEFT', () => this.detail && this.openDetail((this.detailIndex + CATS.length - 1) % CATS.length));
-    kb.on('keydown-RIGHT', () => this.detail && this.openDetail((this.detailIndex + 1) % CATS.length));
+    kb.on('keydown-LEFT', () => this.detailIndex >= 0 && this.openDetail((this.detailIndex + CATS.length - 1) % CATS.length));
+    kb.on('keydown-RIGHT', () => this.detailIndex >= 0 && this.openDetail((this.detailIndex + 1) % CATS.length));
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (this.detail) return;
@@ -92,6 +94,7 @@ export class AlbumScene extends Phaser.Scene {
     const comp = save.completion;
     this.ui.add(makeText(this, ml + 8, mt + 18, `${comp.friends}/${comp.total} dost · ${comp.seen} görüldü`, 7, C.inkSoft));
     this.ui.add(new Button(this, ml + pw - 12, mt + 12, { w: 18, h: 18, icon: 'ic_close', onClick: () => this.close() }));
+    this.ui.add(new Button(this, ml + pw - 47, mt + 12, { w: 46, h: 18, label: 'Ödüller', onClick: () => this.openRewards() }));
 
     const next = ([2, 3, 4, 5] as Rarity[]).find((r) => comp.friends < RARITY_UNLOCK[r]);
     const hintText = next
@@ -148,6 +151,39 @@ export class AlbumScene extends Phaser.Scene {
     if (i >= 0 && i < CATS.length) this.openDetail(i);
   }
 
+  /** Koleksiyon ödülleri: ilerleme ve kalıcı etki */
+  private openRewards(): void {
+    this.closeDetail();
+    this.gridCam.setVisible(false);
+    const d = this.add.container(0, 0);
+    this.detail = d;
+    this.ui.add(d);
+    const rowH = 30;
+    const cols = this.vh - 12 >= 26 + SETS.length * rowH + 4 ? 1 : 2;
+    const rows = Math.ceil(SETS.length / cols);
+    const w = Math.min(cols === 1 ? 230 : 330, this.vw - 12), h = 26 + rows * rowH + 4;
+    const x = Math.round((this.vw - w) / 2), y = Math.round((this.vh - h) / 2);
+    d.add(this.add.rectangle(0, 0, this.vw, this.vh, 0x1a1020, 0.35).setOrigin(0).setInteractive());
+    d.add(panel(this, x, y, w, h));
+    d.add(makeText(this, x + 8, y + 6, 'Koleksiyon Ödülleri', 11, C.ink, { fontStyle: 'bold' }));
+    d.add(new Button(this, x + w - 12, y + 12, { w: 18, h: 18, icon: 'ic_close', onClick: () => this.closeDetail() }));
+    const colW = Math.floor((w - 8) / cols);
+    SETS.forEach((s, i) => {
+      const lx = x + 6 + Math.floor(i / rows) * colW, ry = y + 26 + (i % rows) * rowH;
+      const { have, total } = save.setProgress(s.id);
+      const done = have === total;
+      const bw = colW - 6;
+      d.add(panel(this, lx, ry, bw, rowH - 2, done ? 'card' : 'card_dim'));
+      d.add(this.add.image(lx + 9, ry + 9, done ? 'ic_star' : 'ic_star_empty'));
+      d.add(makeText(this, lx + 17, ry + 2, s.who, 6, C.ink, { fontStyle: 'bold' }));
+      d.add(makeText(this, lx + bw - 5, ry + 2, `${have}/${total}`, 6, done ? C.green : C.inkSoft, { fontStyle: 'bold' }).setOrigin(1, 0));
+      d.add(this.add.rectangle(lx + 17, ry + 11, bw - 23, 3, 0x6a5a6a).setOrigin(0));
+      if (have) d.add(this.add.rectangle(lx + 17, ry + 11, Math.max(1, Math.round(((bw - 23) * have) / total)), 3, done ? 0x5a9c48 : 0xe0a030).setOrigin(0));
+      d.add(makeText(this, lx + 5, ry + 16, s.effect, 6, done ? C.ink : C.inkSoft));
+    });
+    refreshTextResolution(this, this.zoom);
+  }
+
   private openDetail(i: number): void {
     this.closeDetail();
     this.detailIndex = i;
@@ -159,12 +195,14 @@ export class AlbumScene extends Phaser.Scene {
     const d = this.add.container(0, 0);
     this.detail = d;
     this.ui.add(d);
-    const w = Math.min(230, this.vw - 12), h = Math.min(170, this.vh - 12);
+    const w = Math.min(230, this.vw - 12);
+    const wide = w >= 200;
+    // dar ekranda resim ve yazılar alt alta: daha uzun kart
+    const h = Math.min(wide ? 170 : 244, this.vh - 12);
     const x = Math.round((this.vw - w) / 2), y = Math.round((this.vh - h) / 2);
     d.add(this.add.rectangle(0, 0, this.vw, this.vh, 0x1a1020, 0.35).setOrigin(0).setInteractive());
     d.add(panel(this, x, y, w, h));
 
-    const wide = w >= 200;
     const spriteX = wide ? x + 48 : x + w / 2;
     const spriteY = wide ? y + 78 : y + 70;
     d.add(this.add.image(spriteX, spriteY - 30, 'glow').setScale(1.1).setAlpha(friend ? 0.5 : 0));
@@ -179,7 +217,7 @@ export class AlbumScene extends Phaser.Scene {
     d.add(makeText(this, tx, ty, `#${String(def.id).padStart(2, '0')} ${name}`, 10, C.ink, { fontStyle: 'bold', wordWrap: { width: x + w - tx - 22 } }));
     ty += wide ? 14 : 13;
     d.add(stars(this, tx, ty, def.rarity));
-    d.add(makeText(this, tx + 44, ty - 1, RARITY_NAMES[def.rarity], 7, RARITY_COLORS[def.rarity]));
+    d.add(makeText(this, tx + 49, ty - 1, RARITY_NAMES[def.rarity], 7, RARITY_COLORS[def.rarity]));
     ty += 11;
 
     const info: string[] = [];
@@ -188,7 +226,9 @@ export class AlbumScene extends Phaser.Scene {
       info.push(`Karakter: ${PERSONALITY_NAMES[def.personality]}`);
       info.push(`Nerede: ${def.zones.map((z) => ZONE_NAMES[z]).join(', ')}`);
       info.push(`Ne zaman: ${TIME_NAMES[def.time ?? 'any']}`);
-      info.push(`Dost oldunuz: ${friend.since}. gün · Bağ: ${friend.bond}`);
+      const next = friend.bond < BOND_MAX ? ` (sevme ${friend.pets ?? 0}/${PETS_PER_BOND})` : '';
+      info.push(`Bağ: ${friend.bond}/${BOND_MAX}${next}`);
+      info.push(BOND_PERKS[friend.bond]);
       info.push(`Beslendi: ${save.data.fed[def.key] ?? 0} kez`);
     } else if (seen) {
       info.push(`Nerede: ${def.zones.map((z) => ZONE_NAMES[z]).join(', ')}`);
@@ -220,6 +260,7 @@ export class AlbumScene extends Phaser.Scene {
   private closeDetail(): void {
     this.detail?.destroy();
     this.detail = null;
+    this.detailIndex = -1;
     this.gridCam?.setVisible(true);
   }
 

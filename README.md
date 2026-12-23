@@ -39,6 +39,7 @@ Sprite önizleme sayfası (geliştirme için): `http://localhost:5173/tools/prev
 | Mama türü değiştir | Mama düğmesinin üstündeki ok | Q |
 | Çömel / kalk | "Çömel" düğmesi | C |
 | Hasta kediyi tedavi et | Yanındayken "Tedavi Et" | F |
+| Bahçedeki dostu sev | Yanındayken "Sev" | V |
 | Pışpış (3. seviye) | "Pışpış" düğmesi | P |
 | Bisiklete bin / in (10. seviye) | "Bisiklet" düğmesi | B |
 | Seviye ve eşyalar | Sol üstteki saat paneline dokun | |
@@ -67,7 +68,7 @@ Sprite önizleme sayfası (geliştirme için): `http://localhost:5173/tools/prev
   şurup nezleye, pire damlası pireye, bandaj yaralı patiye iyi gelir. Kedi sakinken yanına gidip
   "Tedavi Et"e bas; iyileşen kedinin güveni +25 artar.
 - **Seviye ve XP:** Kedi beslemek (+5, sevdiği mamaysa +8), yeni kedi görmek (+5), tedavi (+15),
-  yeni dost (+40) ve bağ güçlendirmek (+15) XP kazandırır. Her seviyede günlük tayın büyür ve
+  yeni dost (+40), aynı türle yeniden dost olmak (+15) ve bahçedeki dostu sevmek (+3) XP kazandırır. Her seviyede günlük tayın büyür ve
   hemen +3 kuru, +1 yaş mama hediye gelir. Saat paneline dokununca seviye ve eşya listesi açılır.
 - **Yardımcı eşyalar:**
 
@@ -81,6 +82,28 @@ Sprite önizleme sayfası (geliştirme için): `http://localhost:5173/tools/prev
   | 12 | İlk Yardım Çantası | Veteriner 3 ilaç verir, çantaya 8 tane sığar |
   | 15 | Kedi Pusulası | Her sabah nadir kedilerin hangi bölgede olduğunu söyler |
   | 20 | Kedi Evi | Bahçede 8 dost kedi dolaşır |
+  | 22 | Kedi Düdüğü | Pışpış daha uzaktan duyulur, bekleme 6 saniyeye iner |
+  | 24 | Bereket Kabı | Her mama kabı iki öğün çıkarır |
+  | 26 | Gezici Veteriner | Günlük ilaçlar her sabah kendiliğinden gelir |
+  | 28 | Sessiz Teker | Bisiklet kedileri ürkütmez |
+  | 30 | Kedi Fısıldayanı | Bütün kediler en az 25 güvenle başlar |
+
+- **Bağ:** Bahçede başında kalp olan dostlarını günde bir kez sevebilirsin; her 3 sevmede (ya da aynı türle
+  yeniden dost olunca) bağ bir kademe artar. Sevmeye başladığın kedi, bağı artana kadar bahçede kalır.
+  2: sevdiği mamadan hediye getirir · 3: kırmızı kurdele, 2 mama · 4: hastalanmaz, ilaç da getirir ·
+  5: altın kurdele, 3 mama ve ilaç.
+- **Koleksiyon ödülleri** (albümde "Ödüller"): bir grubun bütün kedileriyle dost olunca kalıcı bir ödül gelir.
+
+  | Koleksiyon | Ödül | Etkisi |
+  | --- | --- | --- |
+  | Kasabanın 14 yaygın kedisi | Sokak Sofrası | Her sabah +2 tavuk, +1 ton balığı |
+  | Kasabanın 14 az görülen kedisi | Büyük Kiler | Artan mama birikir (en çok üç günlük) |
+  | Kasabanın 12 nadir kedisi | Gözlem Defteri | XP %25 artar |
+  | Kasabanın 10 çok nadir ve efsanevi kedisi | Kedi Hafızası | Kediler güveni ertesi gün unutmaz |
+  | Türk Mahallesi (10) | Nazar Boncuğu | Ürküp kaçan kedi güven kaybetmez |
+  | Çin Mahallesi (10) | Uğur Feneri | Nadir kediler daha sık görünür |
+  | Rus Mahallesi (10) | Sıcak Semaver | Günler %20 uzun sürer |
+  | Bütün albüm (80) | Altın Pati | Güven %50 hızlı artar |
 
 - **Mahalleler:** Ana caddenin doğusunda üç mahalle var, her birinde 10'ar kedi yaşar:
   - **Türk Mahallesi:** cumbalı evler, çeşme, çay bahçesi, simitçi. Anadolu Kedisi, Ege Kedisi, Simit,
@@ -114,6 +137,8 @@ src/
     foods.ts              Mamalar
     health.ts             Hastalıklar ve ilaçlar
     levels.ts             XP eğrisi, seviyeye göre günlük tayın, açılan eşyalar
+    bonds.ts              Bağ kademeleri ve hediyeler
+    collections.ts        Koleksiyon setleri ve kalıcı ödülleri
   entities/
     Cat.ts                Kedi yapay zekâsı (dolaşma, ürkme, mamaya gitme, yeme, sürtünme)
     Player.ts             Oyuncu ve bisiklet

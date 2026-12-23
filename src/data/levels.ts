@@ -26,6 +26,7 @@ export const XP = {
   heal: 15,
   friend: 40,
   bond: 15,
+  pet: 3,
 };
 
 /** Her sabah kilere gelen mama: seviye arttıkça büyür */
@@ -39,7 +40,8 @@ export function dailyRation(level: number): Record<FoodId, number> {
   };
 }
 
-export type UnlockId = 'canta' | 'pispis' | 'patik' | 'kediotu' | 'bisiklet' | 'ilac' | 'pusula' | 'kedievi';
+export type UnlockId = 'canta' | 'pispis' | 'patik' | 'kediotu' | 'bisiklet' | 'ilac' | 'pusula' | 'kedievi'
+  | 'duduk' | 'ciftkap' | 'gezgin' | 'motor' | 'fisilti';
 
 export interface UnlockDef {
   id: UnlockId;
@@ -60,6 +62,11 @@ export const UNLOCKS: UnlockDef[] = [
   { id: 'ilac', level: 12, name: 'İlk Yardım Çantası', desc: 'Veteriner 3 ilaç verir, çantaya 8 tane sığar.', short: 'Daha çok ilaç' },
   { id: 'pusula', level: 15, name: 'Kedi Pusulası', desc: 'Her sabah nadir kedilerin hangi mahallede olduğunu söyler.', short: 'Nadir kedilerin yerini söyler' },
   { id: 'kedievi', level: 20, name: 'Kedi Evi', desc: 'Bahçende 8 dost kedi birden dolaşabilir.', short: 'Bahçede 8 dost kedi' },
+  { id: 'duduk', level: 22, name: 'Kedi Düdüğü', desc: 'Pışpış daha uzaktan duyulur ve iki kat sık kullanılır.', short: 'Pışpış daha güçlü' },
+  { id: 'ciftkap', level: 24, name: 'Bereket Kabı', desc: 'Koyduğun her mama kabı iki öğün çıkarır.', short: 'Her kap iki öğün' },
+  { id: 'gezgin', level: 26, name: 'Gezici Veteriner', desc: 'İlaçların her sabah kapına gelir.', short: 'İlaçlar kapına gelir' },
+  { id: 'motor', level: 28, name: 'Sessiz Teker', desc: 'Bisiklet artık kedileri ürkütmez.', short: 'Bisiklet ürkütmez' },
+  { id: 'fisilti', level: 30, name: 'Kedi Fısıldayanı', desc: 'Bütün kediler seni en az 25 güvenle karşılar.', short: 'Kediler güvenle başlar' },
 ];
 
 export function hasUnlock(level: number, id: UnlockId): boolean {

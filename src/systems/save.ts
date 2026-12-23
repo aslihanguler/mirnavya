@@ -1,4 +1,6 @@
 import { CATS } from '../data/cats';
+import { BOND_MAX, PETS_PER_BOND } from '../data/bonds';
+import { SET_BY_ID, SETS, type SetDef, type SetId } from '../data/collections';
 import type { FoodId } from '../data/foods';
 import type { RemedyId } from '../data/health';
 import { dailyRation, hasUnlock, levelInfo, type UnlockId } from '../data/levels';
@@ -10,6 +12,9 @@ export interface FriendInfo {
   since: number;
   /** Aynı türle tekrar dost olunca artan bağ seviyesi */
   bond: number;
+  /** Sonraki kademeye doğru sevme sayısı ve en son sevildiği gün */
+  pets?: number;
+  petDay?: number;
 }
 
 export interface SaveData {
@@ -32,6 +37,8 @@ export interface SaveData {
   totalHealed: number;
   /** Toplam tecrübe puanı (seviye bundan hesaplanır) */
   xp: number;
+  /** Tamamlanan koleksiyonlar: ödül penceresinin gösterildiği gün */
+  sets: Partial<Record<SetId, number>>;
   hints: Record<string, boolean>;
   settings: { sound: boolean; music: boolean };
 }
@@ -51,6 +58,7 @@ function fresh(): SaveData {
     healed: {},
     totalHealed: 0,
     xp: 0,
+    sets: {},
     hints: {},
     settings: { sound: true, music: true },
   };
@@ -71,6 +79,8 @@ class SaveManager {
         settings: { ...base.settings, ...(parsed.settings ?? {}) },
         medkit: { ...base.medkit, ...(parsed.medkit ?? {}) },
       };
+      // eski sürümlerde bağ sınırsızdı
+      for (const f of Object.values(this.data.friends)) f.bond = Math.min(BOND_MAX, f.bond);
       // seviye sisteminden önceki kayıtlar: eski ilerlemeden XP hesapla
       if (parsed.xp === undefined) {
         const d = this.data;
@@ -122,12 +132,51 @@ class SaveManager {
   addFriend(key: string): boolean {
     const f = this.data.friends[key];
     if (f) {
-      f.bond++;
+      f.bond = Math.min(BOND_MAX, f.bond + 1);
       return false;
     }
     this.data.friends[key] = { since: this.data.day, bond: 1 };
     this.data.seen[key] ??= this.data.day;
     return true;
+  }
+
+  /** Bahçedeki dostu sev (günde bir); bağ kademesi arttıysa true */
+  pet(key: string): boolean {
+    const f = this.data.friends[key];
+    f.petDay = this.data.day;
+    if (f.bond >= BOND_MAX) return false;
+    f.pets = (f.pets ?? 0) + 1;
+    if (f.pets < PETS_PER_BOND) return false;
+    f.pets = 0;
+    f.bond++;
+    return true;
+  }
+
+  setProgress(id: SetId): { have: number; total: number } {
+    const cats = SET_BY_ID[id].cats;
+    return { have: cats.filter((k) => this.isFriend(k)).length, total: cats.length };
+  }
+
+  /** Koleksiyon tamam mı? (ödülü kalıcı olarak etkin) */
+  hasSet(id: SetId): boolean {
+    return SET_BY_ID[id].cats.every((k) => this.isFriend(k));
+  }
+
+  /** Tamamlanmış ama henüz kutlanmamış koleksiyonlar */
+  claimSets(): SetDef[] {
+    const done = SETS.filter((s) => !this.data.sets[s.id] && this.hasSet(s.id));
+    for (const s of done) this.data.sets[s.id] = this.data.day;
+    return done;
+  }
+
+  /** Koleksiyon ödülü dahil günlük tayın */
+  ration(level = this.level): Record<FoodId, number> {
+    const r = dailyRation(level);
+    if (this.hasSet('yaygin')) {
+      r.tavuk += 2;
+      r.ton += 1;
+    }
+    return r;
   }
 
   get level(): number {
@@ -149,8 +198,13 @@ class SaveManager {
   /** Yeni güne geç: kileri seviyeye göre doldur */
   nextDay(): void {
     this.data.day++;
-    const ration = dailyRation(this.level);
-    for (const k of Object.keys(ration) as FoodId[]) this.data.pantry[k] = Math.max(this.data.pantry[k] ?? 0, ration[k]);
+    const ration = this.ration();
+    const stack = this.hasSet('azgorulen');
+    for (const k of Object.keys(ration) as FoodId[]) {
+      const left = this.data.pantry[k] ?? 0;
+      // Büyük Kiler: artan mama birikir, ama en çok üç günlük
+      this.data.pantry[k] = Math.max(left, stack ? Math.min(left + ration[k], ration[k] * 3) : ration[k]);
+    }
   }
 
   hint(id: string): boolean {

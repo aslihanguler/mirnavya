@@ -109,6 +109,10 @@ const ICONS: Record<string, { rows: string[]; pal: Record<string, string> }> = {
     pal: { O: OUT, w: '#fff8ec', g: '#3aa060' },
   },
   // seviyeyle açılan eşyalar
+  u_duduk: {
+    rows: ['.......OOO.', '..OOOOOyyyO', '.OyyyyyyyyO', 'OyyyOyyOOO.', 'OyyOOOyO...', 'OyyyOyyO...', '.OyyyyO....', '..OOOO.....'],
+    pal: { O: OUT, y: '#f0c040' },
+  },
   u_canta: {
     rows: ['...OOOOO...', '..O.....O..', '.OOOOOOOOO.', 'OkkkkkkkkkO', 'OkkkkykkkkO', 'OkkkkkkkkkO', 'OkkkkkkkkkO', '.OOOOOOOOO.'],
     pal: { O: OUT, k: '#c8904a', y: '#f0d050' },
