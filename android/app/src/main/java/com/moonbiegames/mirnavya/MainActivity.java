@@ -1,4 +1,4 @@
-package com.kedikasabasi.app;
+package com.moonbiegames.mirnavya;
 
 import android.os.Bundle;
 import android.view.WindowManager;

@@ -185,23 +185,34 @@ adını ve açıklamasını eklemen yeterli. Desen
 (`tabby`, `calico`, `point`, `van`...) ve şekil seçenekleri (`ears`, `hair`, `tail`, `legs`, `size`)
 sprite'ı otomatik oluşturur.
 
-## Android APK
+## Android: APK ve Google Play
 
 Android projesi `android/` klasöründe hazır. Derlemek için **JDK 21** ve Android SDK
 (platform 36) gerekir. Bu bilgisayarda JDK 21 `C:\Users\pc\.jdks\temurin-21` klasöründe.
 
-PowerShell'de:
+Paket adı `com.moonbiegames.mirnavya`; Google Play'de uygulama oluşturulduktan sonra değiştirilemez.
+
+PowerShell'de önce JDK'yı göster:
 
 ```powershell
 $env:JAVA_HOME = "C:\Users\pc\.jdks\temurin-21"
-npm run apk
 ```
 
-APK şuraya çıkar: `android/app/build/outputs/apk/debug/app-debug.apk`
+| Komut | Ne üretir |
+|---|---|
+| `npm run apk` | `android/app/build/outputs/apk/debug/app-debug.apk`: telefona elle kurup denemek için |
+| `npm run aab` | `android/app/build/outputs/bundle/release/app-release.aab`: Google Play için, henüz imzasız |
+| `npm run sign` | `Mirnavya-<sürüm>.aab`: Play Console'a yüklenecek imzalı dosya |
 
-`npm run apk` web oyununu derler, `android/` içine kopyalar (`cap sync`) ve Gradle ile hata
-ayıklama (debug) APK'sı üretir. Bu APK telefona elle yüklemek ve test etmek içindir; Google Play
-için imzalı bir sürüm (`assembleRelease` + anahtar deposu) gerekir.
+`apk` ve `aab` önce web oyununu derleyip `android/` içine kopyalar (`cap sync`).
+
+`npm run sign` parolayı sana sorar. İlk çalıştırmada yükleme anahtarını da oluşturur; anahtar projenin
+dışında, `Belgeler/Mirnavya-anahtar` klasöründe durur. Dosyayı yedekle, parolayı sakla: her güncelleme
+aynı anahtarla imzalanır.
+
+Play'e her yüklemede `android/app/build.gradle` içindeki `versionCode` öncekinden büyük olmalı.
+Play sürümü ile elle kurulan APK'nın imzaları farklıdır: aynı telefonda birinden ötekine geçmek için
+kurulu olanı kaldırmak gerekir, kayıt da onunla silinir.
 
 - Uygulama ikonu ve açılış ekranı oyunun kendi kedisinden üretilir: `npm run icons`
 - Uygulama tam ekran açılır ve oyun sırasında ekran kararmaz (`MainActivity.java`).

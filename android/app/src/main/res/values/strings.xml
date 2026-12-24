@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Mirnavia</string>
     <string name="title_activity_main">Mirnavia</string>
-    <string name="package_name">com.kedikasabasi.app</string>
-    <string name="custom_url_scheme">com.kedikasabasi.app</string>
+    <string name="package_name">com.moonbiegames.mirnavya</string>
+    <string name="custom_url_scheme">com.moonbiegames.mirnavya</string>
 </resources>

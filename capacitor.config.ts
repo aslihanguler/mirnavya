@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  // kimlik oyunun ilk adından kalma: değişirse telefon bunu ayrı bir uygulama sayar, kayıtlar eskisinde kalır
-  appId: 'com.kedikasabasi.app',
+  // Google Play'deki kimlik: uygulama oluşturulduktan sonra değiştirilemez, değişirse telefon da oyunu ayrı bir uygulama sayar
+  appId: 'com.moonbiegames.mirnavya',
   appName: 'Mirnavia',
   webDir: 'dist',
   backgroundColor: '#2a1f2e',
