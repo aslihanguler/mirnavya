@@ -43,30 +43,27 @@ export function dailyRation(level: number): Record<FoodId, number> {
 export type UnlockId = 'canta' | 'pispis' | 'patik' | 'kediotu' | 'bisiklet' | 'ilac' | 'pusula' | 'kedievi'
   | 'duduk' | 'ciftkap' | 'gezgin' | 'motor' | 'fisilti';
 
+/** Adı ve açıklaması: L.unlocks[id] */
 export interface UnlockDef {
   id: UnlockId;
   level: number;
-  name: string;
-  desc: string;
-  /** Eşya listesinde tek satırlık özet */
-  short: string;
 }
 
 /** Seviye atladıkça açılan yardımcı eşyalar */
 export const UNLOCKS: UnlockDef[] = [
-  { id: 'canta', level: 2, name: 'Büyük Çanta', desc: 'Aynı anda 6 mama kabı koyabilirsin.', short: 'Aynı anda 6 mama kabı' },
-  { id: 'pispis', level: 3, name: 'Pışpış', desc: 'Seslen: yakındaki kediler merakla sana yaklaşır.', short: 'Kedileri yanına çağır' },
-  { id: 'patik', level: 5, name: 'Yumuşak Patik', desc: 'Normal yürürken bile kedileri ürkütmezsin.', short: 'Yürürken kedileri ürkütmez' },
-  { id: 'kediotu', level: 7, name: 'Kedi Otu', desc: 'Kedi mamayı uzaktan fark eder, güveni daha hızlı artar.', short: 'Mama uzaktan fark edilir' },
-  { id: 'bisiklet', level: 10, name: 'Bisiklet', desc: 'Kasabada iki kat hızlı gez. Kedilerin yanında inmeyi unutma!', short: 'İki kat hızlı gezinti' },
-  { id: 'ilac', level: 12, name: 'İlk Yardım Çantası', desc: 'Veteriner 3 ilaç verir, çantaya 8 tane sığar.', short: 'Daha çok ilaç' },
-  { id: 'pusula', level: 15, name: 'Kedi Pusulası', desc: 'Her sabah nadir kedilerin hangi mahallede olduğunu söyler.', short: 'Nadir kedilerin yerini söyler' },
-  { id: 'kedievi', level: 20, name: 'Kedi Evi', desc: 'Bahçende 8 dost kedi birden dolaşabilir.', short: 'Bahçede 8 dost kedi' },
-  { id: 'duduk', level: 22, name: 'Kedi Düdüğü', desc: 'Pışpış daha uzaktan duyulur ve iki kat sık kullanılır.', short: 'Pışpış daha güçlü' },
-  { id: 'ciftkap', level: 24, name: 'Bereket Kabı', desc: 'Koyduğun her mama kabı iki öğün çıkarır.', short: 'Her kap iki öğün' },
-  { id: 'gezgin', level: 26, name: 'Gezici Veteriner', desc: 'İlaçların her sabah kapına gelir.', short: 'İlaçlar kapına gelir' },
-  { id: 'motor', level: 28, name: 'Sessiz Teker', desc: 'Bisiklet artık kedileri ürkütmez.', short: 'Bisiklet ürkütmez' },
-  { id: 'fisilti', level: 30, name: 'Kedi Fısıldayanı', desc: 'Bütün kediler seni en az 25 güvenle karşılar.', short: 'Kediler güvenle başlar' },
+  { id: 'canta', level: 2 },
+  { id: 'pispis', level: 3 },
+  { id: 'patik', level: 5 },
+  { id: 'kediotu', level: 7 },
+  { id: 'bisiklet', level: 10 },
+  { id: 'ilac', level: 12 },
+  { id: 'pusula', level: 15 },
+  { id: 'kedievi', level: 20 },
+  { id: 'duduk', level: 22 },
+  { id: 'ciftkap', level: 24 },
+  { id: 'gezgin', level: 26 },
+  { id: 'motor', level: 28 },
+  { id: 'fisilti', level: 30 },
 ];
 
 export function hasUnlock(level: number, id: UnlockId): boolean {

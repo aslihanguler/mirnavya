@@ -9,6 +9,7 @@ import { renderQuarterProps } from '../art/quarters';
 import { renderTileset, TILE, TILE_COUNT } from '../art/tiles';
 import { renderUi } from '../art/ui';
 import { CATS } from '../data/cats';
+import { setLang } from '../i18n';
 import { save } from '../systems/save';
 
 /** Karo setini su animasyonu için saklıyoruz */
@@ -82,6 +83,7 @@ export class BootScene extends Phaser.Scene {
     }
 
     save.load();
+    setLang(save.data.settings.lang);
     applyRibbons(this);
     this.scene.start('Title');
   }

@@ -64,6 +64,10 @@ const ICONS: Record<string, { rows: string[]; pal: Record<string, string> }> = {
     rows: ['....O....', '...OO....', 'OOOwO.O.O', 'OwwwO..O.', 'OwwwO..O.', 'OOOwO.O.O', '...OO....', '....O....'],
     pal: { O: OUT, w: '#fff8ec' },
   },
+  globe: {
+    rows: ['...OOOOO...', '..OgggbbO..', '.OgggggbbO.', 'ObggggbbbbO', 'ObbggbbggbO', 'ObbbbbggggO', 'ObbbbbggggO', 'OwbbbbbggbO', '.OwbbbbbgO.', '..OwwbbbO..', '...OOOOO...'],
+    pal: { O: OUT, b: '#6ab4e8', g: '#6ab84a', w: '#b8dcf6' },
+  },
   home: {
     rows: ['.....OO.....', '....OrrO....', '...OrrrrO...', '..OrrrrrrO..', '.OrrrrrrrrO.', 'OOOOOOOOOOOO',
       '.OwwwwwwwwO.', '.OwbbwwddwO.', '.OwbbwwddwO.', '.OwwwwwddwO.', '.OOOOOOOOOO.'],

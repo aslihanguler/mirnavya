@@ -21,11 +21,25 @@ export function makeText(
   });
 }
 
+/** Tek satırlık yazıyı verilen genişliğe sığana kadar küçültür (çevirilerin boyu farklı) */
+export function fitText(t: Phaser.GameObjects.Text, maxW: number, min = 5): Phaser.GameObjects.Text {
+  let size = parseInt(String(t.style.fontSize), 10);
+  while (t.width > maxW && size > min) t.setFontSize(--size);
+  return t;
+}
+
+/** Yazıyı yeni piksel ölçeğinde çizer */
+export function setTextZoom(t: Phaser.GameObjects.Text, zoom: number): void {
+  t.setResolution(zoom);
+  // Phaser dokunun ölçeğini yalnızca yazı oluşurken ayarlıyor; Canvas çizici eski değerle yazıyı yanlış boyda çiziyordu
+  t.frame.source.resolution = zoom;
+}
+
 /** Sahnedeki tüm yazıları yeni piksel ölçeğine göre keskinleştir */
 export function refreshTextResolution(scene: Phaser.Scene, zoom: number): void {
   const visit = (list: Phaser.GameObjects.GameObject[]) => {
     for (const o of list) {
-      if (o instanceof Phaser.GameObjects.Text) o.setResolution(zoom);
+      if (o instanceof Phaser.GameObjects.Text) setTextZoom(o, zoom);
       else if (o instanceof Phaser.GameObjects.Container) visit(o.list);
     }
   };
@@ -122,6 +136,8 @@ export interface ButtonOpts {
   iconScale?: number;
   textSize?: number;
   tex?: 'btn' | 'rbtn' | 'rbtn_pink' | 'card';
+  /** Simge yazının üstünde değil solunda dursun */
+  inline?: boolean;
   onClick: () => void;
 }
 
@@ -145,14 +161,17 @@ export class Button extends Phaser.GameObjects.Container {
     }
     this.add(this.bg);
     if (opts.icon) {
-      this.icon = scene.add.image(0, opts.label ? -3 : -1, opts.icon).setScale(opts.iconScale ?? 1);
+      const pos = opts.inline ? [10 - opts.w / 2, -1] : [0, opts.label ? -3 : -1];
+      this.icon = scene.add.image(pos[0], pos[1], opts.icon).setScale(opts.iconScale ?? 1);
       this.add(this.icon);
       this.content.push(this.icon);
     }
     if (opts.label) {
-      this.label = makeText(scene, 0, opts.icon ? opts.h / 2 - 9 : -1, opts.label, opts.textSize ?? 8).setOrigin(0.5);
+      const pos = opts.inline ? [6, -1] : [0, opts.icon ? opts.h / 2 - 9 : -1];
+      this.label = makeText(scene, pos[0], pos[1], opts.label, opts.textSize ?? 8).setOrigin(0.5);
       this.add(this.label);
       this.content.push(this.label);
+      this.fitLabel();
     }
     this.setSize(opts.w, opts.h);
     this.setInteractive({ useHandCursor: true });
@@ -182,8 +201,17 @@ export class Button extends Phaser.GameObjects.Container {
   }
 
   setLabel(s: string): this {
-    this.label?.setText(s);
+    if (this.label && this.label.text !== s) {
+      this.label.setText(s);
+      this.fitLabel();
+    }
     return this;
+  }
+
+  private fitLabel(): void {
+    const t = this.label!, size = this.opts.textSize ?? 8;
+    if (t.style.fontSize !== `${size}px`) t.setFontSize(size);
+    fitText(t, this.opts.w - (this.opts.inline ? 20 : 4), 6);
   }
 
   setIcon(key: string): this {

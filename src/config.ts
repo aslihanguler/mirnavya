@@ -1,4 +1,4 @@
-/** "Kedi Rakam" yalnızca 0-9 içerir: Pixelify Sans'ın 5'i S gibi okunuyor (bkz. main.ts) */
+/** "Kedi Rakam" yalnızca 0-9 ve B, C, Ç içerir: Pixelify Sans'ta 5 S gibi, C ise O gibi okunuyor (bkz. main.ts) */
 export const FONT = '"Kedi Rakam", "Pixelify Sans", monospace';
 
 /** 60 karo eski kasaba + 36 karo yeni mahalleler (Türk, Rus, Çin) */

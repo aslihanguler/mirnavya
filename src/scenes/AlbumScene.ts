@@ -1,14 +1,12 @@
 import Phaser from 'phaser';
 import { calcZoom, C } from '../config';
-import {
-  CATS, PERSONALITY_NAMES, RARITY_COLORS, RARITY_NAMES, RARITY_UNLOCK, TIME_NAMES, ZONE_NAMES, type CatDef, type Rarity,
-} from '../data/cats';
-import { BOND_MAX, BOND_PERKS, PETS_PER_BOND } from '../data/bonds';
+import { CATS, RARITY_COLORS, RARITY_UNLOCK, type CatDef, type Rarity } from '../data/cats';
+import { BOND_MAX, PETS_PER_BOND } from '../data/bonds';
 import { SETS } from '../data/collections';
-import { FOODS } from '../data/foods';
+import { L } from '../i18n';
 import { save } from '../systems/save';
 import { safeInsets } from '../systems/state';
-import { Button, makeText, panel, refreshTextResolution, stars } from '../ui/widgets';
+import { Button, fitText, makeText, panel, refreshTextResolution, stars } from '../ui/widgets';
 
 const CARD_W = 34;
 const CARD_H = 40;
@@ -90,20 +88,24 @@ export class AlbumScene extends Phaser.Scene {
     this.ui.add(this.add.rectangle(0, 0, this.vw, this.vh, 0x1a1020, 0.7).setOrigin(0).setInteractive());
     const pw = this.vw - ml - mr, ph = this.vh - mt - mb;
     this.ui.add(panel(this, ml, mt, pw, ph));
-    this.ui.add(makeText(this, ml + 8, mt + 5, 'Kedi Albümü', 11, C.ink, { fontStyle: 'bold' }));
+    this.ui.add(makeText(this, ml + 8, mt + 5, L.album.title, 11, C.ink, { fontStyle: 'bold' }));
     const comp = save.completion;
-    this.ui.add(makeText(this, ml + 8, mt + 18, `${comp.friends}/${comp.total} dost · ${comp.seen} görüldü`, 7, C.inkSoft));
+    const count = makeText(this, ml + 8, mt + 18, L.album.count(comp.friends, comp.total, comp.seen), 7, C.inkSoft);
+    this.ui.add(count);
     this.ui.add(new Button(this, ml + pw - 12, mt + 12, { w: 18, h: 18, icon: 'ic_close', onClick: () => this.close() }));
-    this.ui.add(new Button(this, ml + pw - 47, mt + 12, { w: 46, h: 18, label: 'Ödüller', onClick: () => this.openRewards() }));
+    const rewardsW = pw >= 170 ? 56 : 46;
+    this.ui.add(new Button(this, ml + pw - 24 - rewardsW / 2, mt + 12, { w: rewardsW, h: 18, label: L.album.rewards, onClick: () => this.openRewards() }));
 
     const next = ([2, 3, 4, 5] as Rarity[]).find((r) => comp.friends < RARITY_UNLOCK[r]);
-    const hintText = next
-      ? `${RARITY_NAMES[next]} kediler ${RARITY_UNLOCK[next]} dostta görünmeye başlar`
-      : 'Tüm nadirlikler açıldı!';
-    const hint = makeText(this, ml + 8, mt + ph - 12, hintText, 7, C.inkSoft);
-    this.ui.add(hint);
+    const hintText = next ? L.album.next(next, RARITY_UNLOCK[next]) : L.album.allOpen;
+    const hint = makeText(this, ml + 8, 0, hintText, 7, C.inkSoft, { wordWrap: { width: pw - 16 } });
+    const hintH = Math.ceil(hint.height);
+    this.ui.add(hint.setY(mt + ph - 3 - hintH));
 
-    this.area = { x: ml + 6, y: mt + 28, w: pw - 12, h: ph - 28 - 15 };
+    // dar ekranda sayılar ödül düğmesinin altına iner
+    const top = count.width + 8 > pw - 26 - rewardsW ? 31 : 28;
+    if (top > 28) count.setY(mt + 21);
+    this.area = { x: ml + 6, y: mt + top, w: pw - 12, h: ph - top - hintH - 6 };
     this.cols = Math.max(3, Math.floor((this.area.w + GAP) / (CARD_W + GAP)));
     const usedW = this.cols * (CARD_W + GAP) - GAP;
     const padX = Math.floor((this.area.w - usedW) / 2);
@@ -158,14 +160,16 @@ export class AlbumScene extends Phaser.Scene {
     const d = this.add.container(0, 0);
     this.detail = d;
     this.ui.add(d);
-    const rowH = 30;
-    const cols = this.vh - 12 >= 26 + SETS.length * rowH + 4 ? 1 : 2;
+    // satırlar tek sütuna rahat sığmıyorsa (yatay ekran) iki sütun
+    const maxH = this.vh - 12;
+    const cols = (maxH - 30) / SETS.length >= 26 ? 1 : 2;
     const rows = Math.ceil(SETS.length / cols);
+    const rowH = Math.min(cols === 1 ? 30 : 37, Math.floor((maxH - 30) / rows));
     const w = Math.min(cols === 1 ? 230 : 330, this.vw - 12), h = 26 + rows * rowH + 4;
     const x = Math.round((this.vw - w) / 2), y = Math.round((this.vh - h) / 2);
     d.add(this.add.rectangle(0, 0, this.vw, this.vh, 0x1a1020, 0.35).setOrigin(0).setInteractive());
     d.add(panel(this, x, y, w, h));
-    d.add(makeText(this, x + 8, y + 6, 'Koleksiyon Ödülleri', 11, C.ink, { fontStyle: 'bold' }));
+    d.add(makeText(this, x + 8, y + 6, L.album.rewardsTitle, 11, C.ink, { fontStyle: 'bold' }));
     d.add(new Button(this, x + w - 12, y + 12, { w: 18, h: 18, icon: 'ic_close', onClick: () => this.closeDetail() }));
     const colW = Math.floor((w - 8) / cols);
     SETS.forEach((s, i) => {
@@ -175,11 +179,15 @@ export class AlbumScene extends Phaser.Scene {
       const bw = colW - 6;
       d.add(panel(this, lx, ry, bw, rowH - 2, done ? 'card' : 'card_dim'));
       d.add(this.add.image(lx + 9, ry + 9, done ? 'ic_star' : 'ic_star_empty'));
-      d.add(makeText(this, lx + 17, ry + 2, s.who, 6, C.ink, { fontStyle: 'bold' }));
-      d.add(makeText(this, lx + bw - 5, ry + 2, `${have}/${total}`, 6, done ? C.green : C.inkSoft, { fontStyle: 'bold' }).setOrigin(1, 0));
-      d.add(this.add.rectangle(lx + 17, ry + 11, bw - 23, 3, 0x6a5a6a).setOrigin(0));
-      if (have) d.add(this.add.rectangle(lx + 17, ry + 11, Math.max(1, Math.round(((bw - 23) * have) / total)), 3, done ? 0x5a9c48 : 0xe0a030).setOrigin(0));
-      d.add(makeText(this, lx + 5, ry + 16, s.effect, 6, done ? C.ink : C.inkSoft));
+      d.add(fitText(makeText(this, lx + 17, ry + 2, L.sets[s.id].who, 6, C.ink, { fontStyle: 'bold' }), bw - 21));
+      const count = makeText(this, lx + bw - 5, ry + 8, `${have}/${total}`, 6, done ? C.green : C.inkSoft, { fontStyle: 'bold' }).setOrigin(1, 0);
+      const barW = Math.floor(bw - 26 - count.width);
+      d.add([count, this.add.rectangle(lx + 17, ry + 11, barW, 3, 0x6a5a6a).setOrigin(0)]);
+      if (have) d.add(this.add.rectangle(lx + 17, ry + 11, Math.max(1, Math.round((barW * have) / total)), 3, done ? 0x5a9c48 : 0xe0a030).setOrigin(0));
+      // ikinci satıra yer yoksa tek satıra sığana kadar küçülür
+      const effect = makeText(this, lx + 5, ry + Math.min(16, rowH - 11), L.sets[s.id].effect, 6, done ? C.ink : C.inkSoft, { wordWrap: { width: bw - 9 } });
+      if (effect.y + effect.height > ry + rowH - 1) fitText(effect.setWordWrapWidth(null), bw - 9);
+      d.add(effect);
     });
     refreshTextResolution(this, this.zoom);
   }
@@ -195,60 +203,61 @@ export class AlbumScene extends Phaser.Scene {
     const d = this.add.container(0, 0);
     this.detail = d;
     this.ui.add(d);
-    const w = Math.min(230, this.vw - 12);
-    const wide = w >= 200;
-    // dar ekranda resim ve yazılar alt alta: daha uzun kart
-    const h = Math.min(wide ? 170 : 244, this.vh - 12);
+    // yatay ekranda bilgiler resmin yanında, açıklama altında; dik ekranda hepsi alt alta
+    const maxW = this.vw - 12, maxH = this.vh - 12;
+    const wide = maxW >= 200 && maxH < 240;
+    const w = Math.min(wide ? 290 : 230, maxW), h = Math.min(wide ? 170 : 258, maxH);
     const x = Math.round((this.vw - w) / 2), y = Math.round((this.vh - h) / 2);
     d.add(this.add.rectangle(0, 0, this.vw, this.vh, 0x1a1020, 0.35).setOrigin(0).setInteractive());
     d.add(panel(this, x, y, w, h));
 
-    const spriteX = wide ? x + 48 : x + w / 2;
-    const spriteY = wide ? y + 78 : y + 70;
+    const spriteX = wide ? x + 53 : x + w / 2;
+    const spriteY = y + 70;
     d.add(this.add.image(spriteX, spriteY - 30, 'glow').setScale(1.1).setAlpha(friend ? 0.5 : 0));
     // siluet ayrı doku: renk boyama (tint) Canvas çizicide desteklenmiyor
     const sprite = this.add.image(spriteX, spriteY, (seen ? 'cat_' : 'sil_') + def.key, friend ? 'idle' : 'sit').setOrigin(0.5, 1).setScale(3);
     d.add(sprite);
     if (friend) this.tweens.add({ targets: sprite, scaleY: { from: 2.9, to: 3 }, yoyo: true, repeat: -1, duration: 900 });
 
-    const tx = wide ? x + 96 : x + 10;
+    const tx = wide ? x + 106 : x + 10;
     let ty = wide ? y + 8 : spriteY + 4;
-    const name = seen ? def.name : '???';
-    d.add(makeText(this, tx, ty, `#${String(def.id).padStart(2, '0')} ${name}`, 10, C.ink, { fontStyle: 'bold', wordWrap: { width: x + w - tx - 22 } }));
-    ty += wide ? 14 : 13;
+    const text = L.cats[def.key];
+    const name = seen ? text.name : '???';
+    const title = makeText(this, tx, ty, `#${String(def.id).padStart(2, '0')} ${name}`, 10, C.ink, { fontStyle: 'bold', wordWrap: { width: x + w - tx - (wide ? 24 : 8) } });
+    d.add(title);
+    ty += Math.ceil(title.height) + 1;
     d.add(stars(this, tx, ty, def.rarity));
-    d.add(makeText(this, tx + 49, ty - 1, RARITY_NAMES[def.rarity], 7, RARITY_COLORS[def.rarity]));
+    d.add(makeText(this, tx + 49, ty - 1, L.rarity[def.rarity], 7, RARITY_COLORS[def.rarity]));
     ty += 11;
 
     const info: string[] = [];
+    const healed = save.data.healed[def.key] ?? 0;
+    const care = L.detail.fed(save.data.fed[def.key] ?? 0) + (healed ? ` · ${L.detail.healed(healed)}` : '');
     if (friend) {
-      info.push(`Sevdiği mama: ${FOODS[def.fav].name}`);
-      info.push(`Karakter: ${PERSONALITY_NAMES[def.personality]}`);
-      info.push(`Nerede: ${def.zones.map((z) => ZONE_NAMES[z]).join(', ')}`);
-      info.push(`Ne zaman: ${TIME_NAMES[def.time ?? 'any']}`);
-      const next = friend.bond < BOND_MAX ? ` (sevme ${friend.pets ?? 0}/${PETS_PER_BOND})` : '';
-      info.push(`Bağ: ${friend.bond}/${BOND_MAX}${next}`);
-      info.push(BOND_PERKS[friend.bond]);
-      info.push(`Beslendi: ${save.data.fed[def.key] ?? 0} kez`);
+      info.push(L.detail.fav(def.fav));
+      info.push(L.detail.personality(L.personality[def.personality]));
+      info.push(L.detail.where(def.zones));
+      info.push(L.detail.when(L.time[def.time ?? 'any']));
+      const next = friend.bond < BOND_MAX ? L.detail.pets(friend.pets ?? 0, PETS_PER_BOND) : '';
+      info.push(L.detail.bond(friend.bond, BOND_MAX) + next);
+      info.push(L.bondPerks[friend.bond as 1 | 2 | 3 | 4 | 5]);
+      info.push(care);
     } else if (seen) {
-      info.push(`Nerede: ${def.zones.map((z) => ZONE_NAMES[z]).join(', ')}`);
-      info.push(`Güven: ${Math.floor(save.data.trust[def.key] ?? 0)}/100`);
-      info.push(`Beslendi: ${save.data.fed[def.key] ?? 0} kez`);
-      info.push('Sevdiği mamayı bulursan daha çabuk güvenir.');
+      info.push(L.detail.where(def.zones));
+      info.push(L.detail.trust(Math.floor(save.data.trust[def.key] ?? 0)));
+      info.push(care);
+      info.push(L.detail.favTip);
     } else {
       const locked = save.friendCount < RARITY_UNLOCK[def.rarity];
-      info.push(locked ? `${RARITY_UNLOCK[def.rarity]} dosta ulaşınca görünmeye başlar.` : 'Henüz görülmedi.');
-      info.push(`İpucu: ${ZONE_NAMES[def.zones[0]]} civarına bak.`);
+      info.push(locked ? L.detail.locked(RARITY_UNLOCK[def.rarity]) : L.detail.unseen);
+      info.push(L.detail.hint(def.zones[0]));
     }
-    const healed = save.data.healed[def.key] ?? 0;
-    if (seen && healed) info.push(`İyileştirildi: ${healed} kez`);
-    const infoW = x + w - tx - 8;
-    const infoText = makeText(this, tx, ty, info.join('\n'), 7, C.ink, { wordWrap: { width: infoW }, lineSpacing: 1 });
+    const infoText = makeText(this, tx, ty, info.join('\n'), 7, C.ink, { wordWrap: { width: x + w - tx - 8 }, lineSpacing: 1 });
     d.add(infoText);
     if (friend) {
-      const descY = wide ? Math.max(ty + infoText.height + 4, spriteY + 6) : ty + infoText.height + 4;
-      const descX = wide ? x + 10 : tx;
-      d.add(makeText(this, descX, descY, def.desc, 7, C.inkSoft, { wordWrap: { width: x + w - descX - 8 }, fontStyle: 'italic' }));
+      const desc = makeText(this, tx, ty + infoText.height + 4, text.desc, 7, C.inkSoft, { wordWrap: { width: wide ? 92 : w - 18 }, fontStyle: 'italic' });
+      if (wide) desc.setOrigin(0.5, 0).setAlign('center').setPosition(spriteX, spriteY + 5);
+      d.add(desc);
     }
 
     d.add(new Button(this, x + w - 12, y + 12, { w: 18, h: 18, icon: 'ic_close', onClick: () => this.closeDetail() }));

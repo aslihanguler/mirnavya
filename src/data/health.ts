@@ -1,34 +1,10 @@
 export type AilmentId = 'nezle' | 'pire' | 'pati';
 export type RemedyId = 'surup' | 'damla' | 'bandaj';
 
-export interface AilmentDef {
-  id: AilmentId;
-  name: string;
-  remedy: RemedyId;
-  /** Albümde/ipucunda görünen belirti */
-  symptom: string;
-  /** İyileşince gösterilen cümle */
-  healed: string;
-}
+/** Hangi hastalığa hangi ilaç iyi gelir */
+export const REMEDY_FOR: Record<AilmentId, RemedyId> = { nezle: 'surup', pire: 'damla', pati: 'bandaj' };
 
-export interface RemedyDef {
-  id: RemedyId;
-  name: string;
-}
-
-export const AILMENTS: Record<AilmentId, AilmentDef> = {
-  nezle: { id: 'nezle', name: 'Nezle', remedy: 'surup', symptom: 'Hapşırıyor, burnu akıyor.', healed: 'Nezlesi geçti.' },
-  pire: { id: 'pire', name: 'Pire', remedy: 'damla', symptom: 'Durmadan kaşınıyor.', healed: 'Pirelerinden kurtuldu.' },
-  pati: { id: 'pati', name: 'Yaralı Pati', remedy: 'bandaj', symptom: 'Topallıyor, patisi acıyor.', healed: 'Patisi sarıldı.' },
-};
-
-export const AILMENT_IDS = Object.keys(AILMENTS) as AilmentId[];
-
-export const REMEDIES: Record<RemedyId, RemedyDef> = {
-  surup: { id: 'surup', name: 'Kedi Şurubu' },
-  damla: { id: 'damla', name: 'Pire Damlası' },
-  bandaj: { id: 'bandaj', name: 'Bandaj' },
-};
+export const AILMENT_IDS = Object.keys(REMEDY_FOR) as AilmentId[];
 
 export const REMEDY_ORDER: RemedyId[] = ['surup', 'damla', 'bandaj'];
 

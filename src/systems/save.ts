@@ -4,7 +4,9 @@ import { SET_BY_ID, SETS, type SetDef, type SetId } from '../data/collections';
 import type { FoodId } from '../data/foods';
 import type { RemedyId } from '../data/health';
 import { dailyRation, hasUnlock, levelInfo, type UnlockId } from '../data/levels';
+import { deviceLang, type Lang } from '../i18n';
 
+/** Oyunun ilk adından kalma: değişirse telefonlardaki kayıtlar kaybolur */
 const KEY = 'kedi-kasabasi-save-v1';
 
 export interface FriendInfo {
@@ -40,7 +42,7 @@ export interface SaveData {
   /** Tamamlanan koleksiyonlar: ödül penceresinin gösterildiği gün */
   sets: Partial<Record<SetId, number>>;
   hints: Record<string, boolean>;
-  settings: { sound: boolean; music: boolean };
+  settings: { sound: boolean; music: boolean; lang: Lang };
 }
 
 function fresh(): SaveData {
@@ -60,7 +62,7 @@ function fresh(): SaveData {
     xp: 0,
     sets: {},
     hints: {},
-    settings: { sound: true, music: true },
+    settings: { sound: true, music: true, lang: deviceLang() },
   };
 }
 
@@ -76,7 +78,8 @@ class SaveManager {
       this.data = {
         ...base,
         ...parsed,
-        settings: { ...base.settings, ...(parsed.settings ?? {}) },
+        // dil seçeneğinden önceki kayıtlar Türkçe oynanıyordu
+        settings: { ...base.settings, lang: 'tr', ...(parsed.settings ?? {}) },
         medkit: { ...base.medkit, ...(parsed.medkit ?? {}) },
       };
       // eski sürümlerde bağ sınırsızdı

@@ -1,8 +1,10 @@
-# Kedi Kasabası 🐾
+# Mırnavya 🐾
 
 Piksel sanatlı, sakin (cozy) bir kedi toplama oyunu. Her sabah evinden çıkıp kasabanın sokak
 kedilerini besliyorsun. Kediler mama yedikçe sana güvenir; güvenleri dolunca gelip bacağına
 sürtünür ve **Kedi Albümü**'ne katılırlar. Toplanacak 80 farklı kedi türü var; 30'u Türk, Çin ve Rus mahallelerinde yaşıyor.
+
+Oyun Türkçe, İngilizce ve Almanca oynanır. Yabancı dillerdeki adı **Mirnavia**.
 
 Phaser 3 + TypeScript + Vite ile yazıldı. Tarayıcıda, masaüstünde ve (Capacitor ile) iOS/Android'de çalışır.
 Tüm grafikler ve sesler kodla üretilir: projede hiç resim veya ses dosyası yok.
@@ -46,6 +48,7 @@ Sprite önizleme sayfası (geliştirme için): `http://localhost:5173/tools/prev
 | Veteriner | Kliniğin kapısında "Veteriner" | Enter |
 | Kedi Albümü | Sağ üstteki pati düğmesi | E |
 | Eve gir / uyu | Kapının önünde "Eve Gir" | Enter |
+| Dil | Başlık ekranında sağ üstteki düğme, oyunda dünya simgesi | |
 
 ## Oyun mekaniği
 
@@ -120,6 +123,19 @@ Sprite önizleme sayfası (geliştirme için): `http://localhost:5173/tools/prev
 
 İlerleme tarayıcının `localStorage`'ına (mobilde uygulamanın deposuna) otomatik kaydedilir.
 
+## Diller
+
+İlk açılışta oyun cihazın dilini kullanır (Türkçe, İngilizce ya da Almanca; başka bir dilse İngilizce).
+Dil sonradan istenildiği an değiştirilebilir, ilerleme etkilenmez. Telefondaki uygulama adı ise telefonun
+diline uyar: Türkçede Mırnavya, diğerlerinde Mirnavia (`android/app/src/main/res/values*/strings.xml`).
+
+Görünen bütün yazılar `src/i18n/` klasöründe, her dil bir dosyada. Oyun kodu yazıya `L.` ile ulaşır
+(ör. `L.hud.door`). Ek ve hâl gerektiren cümleler işlevdir, böylece her dil kendi dil bilgisini uygular.
+`en.ts` ve `de.ts` Türkçe dosyanın şekline uymak zorundadır: eksik bir metin varsa derleme hata verir.
+
+Yeni dil eklemek için: `en.ts` dosyasını kopyalayıp çevir, sonra `src/i18n/index.ts` içindeki listeye ekle.
+Yazı tipi Latin alfabesini kapsar; Kiril ya da Çince gibi alfabeler için ayrıca yazı tipi gerekir.
+
 ## Proje yapısı
 
 ```
@@ -141,6 +157,9 @@ src/
     levels.ts             XP eğrisi, seviyeye göre günlük tayın, açılan eşyalar
     bonds.ts              Bağ kademeleri ve hediyeler
     collections.ts        Koleksiyon setleri ve kalıcı ödülleri
+  i18n/
+    tr.ts, en.ts, de.ts   Bütün yazılar: arayüz, bildirimler, kedi adları ve açıklamaları
+    index.ts              Dil seçimi ve cihazın dilini bulma
   entities/
     Cat.ts                Kedi yapay zekâsı (dolaşma, ürkme, mamaya gitme, yeme, sürtünme)
     Player.ts             Oyuncu ve bisiklet
@@ -148,6 +167,9 @@ src/
   scenes/
     BootScene.ts          Tüm dokuları ve animasyonları üretir
     TitleScene.ts, GameScene.ts, UIScene.ts, AlbumScene.ts
+  ui/
+    widgets.ts            Panel, düğme, yazı
+    languageMenu.ts       Dil seçme penceresi
   systems/
     save.ts               Kayıt sistemi
     spawner.ts            Günlük kedi dağıtımı (nadirlik ağırlıkları, saat aralıkları)
@@ -158,7 +180,8 @@ src/
   world/ambience.ts     Duman, kelebek, yaprak, gece ışıkları; ekran dışını gizler
 ```
 
-Yeni kedi eklemek için `src/data/cats.ts` dosyasına bir kayıt eklemen yeterli. Desen
+Yeni kedi eklemek için `src/data/cats.ts` dosyasına bir kayıt, üç dil dosyasındaki `cats` bölümüne de
+adını ve açıklamasını eklemen yeterli. Desen
 (`tabby`, `calico`, `point`, `van`...) ve şekil seçenekleri (`ears`, `hair`, `tail`, `legs`, `size`)
 sprite'ı otomatik oluşturur.
 

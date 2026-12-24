@@ -2,16 +2,20 @@ import Phaser from 'phaser';
 import { T, TILE } from '../art/tiles';
 import { calcZoom, C } from '../config';
 import { CATS } from '../data/cats';
+import { L, lang, LANGS } from '../i18n';
 import { sfx } from '../systems/audio';
 import { save } from '../systems/save';
-import { Button, makeText, panel, refreshTextResolution } from '../ui/widgets';
+import { safeInsets } from '../systems/state';
+import { languageMenu } from '../ui/languageMenu';
+import { Button, fitText, makeText, panel, refreshTextResolution } from '../ui/widgets';
 
 interface Walker { img: Phaser.GameObjects.Sprite; speed: number }
 
 export class TitleScene extends Phaser.Scene {
   private zoom = 2;
   private walkers: Walker[] = [];
-  private confirmBox: Phaser.GameObjects.Container | null = null;
+  /** Açık pencere (yeni oyun onayı ya da dil seçimi) */
+  private modal: Phaser.GameObjects.Container | null = null;
 
   constructor() {
     super('Title');
@@ -29,7 +33,7 @@ export class TitleScene extends Phaser.Scene {
   private build(): void {
     this.children.removeAll(true);
     this.walkers = [];
-    this.confirmBox = null;
+    this.modal = null;
     const w = this.scale.width, h = this.scale.height;
     this.zoom = calcZoom(w, h);
     this.registry.set('zoom', this.zoom);
@@ -70,44 +74,63 @@ export class TitleScene extends Phaser.Scene {
       this.walkers.push({ img, speed: 16 + Math.random() * 6 });
     });
 
-    // başlık
+    // dil düğmesi: sağ üstte, çentiğin altında
     const cx = vw / 2;
-    const titleY = Math.max(10, vh * 0.12);
     const tw = Math.min(200, vw - 16);
-    this.add.existing(panel(this, cx - tw / 2, titleY - 4, tw, 46));
-    const title = makeText(this, cx, titleY, 'Kedi Kasabası', 18, C.ink, { fontStyle: 'bold' }).setOrigin(0.5, 0);
-    makeText(this, cx, titleY + 25, 'Sokak kedilerini besle, dost edin', 8, C.inkSoft).setOrigin(0.5, 0);
-    this.tweens.add({ targets: title, y: titleY - 1.5, yoyo: true, repeat: -1, duration: 1200, ease: 'Sine.InOut' });
-    this.add.image(cx - tw / 2 + 10, titleY + 8, 'ic_paw');
-    this.add.image(cx + tw / 2 - 10, titleY + 8, 'ic_paw');
+    const inset = safeInsets();
+    const langX = vw - 4 - inset.r / this.zoom - 33, langY = 4 + inset.t / this.zoom + 9;
+    new Button(this, langX, langY, { w: 66, h: 18, icon: 'ic_globe', inline: true, label: LANGS.find((l) => l.id === lang)!.name, onClick: () => this.askLanguage() });
+
+    // başlık: tabelanın üstünde bir kedi oturur (yabancı dillerde ad tek başına kediyi anlatmıyor)
+    let titleY = Math.max(24, Math.round(vh * 0.12));
+    if (cx + tw / 2 > langX - 33) titleY = Math.max(titleY, langY + 14);
+    this.add.existing(panel(this, cx - tw / 2, titleY - 4, tw, 50));
+    const title = makeText(this, cx, titleY - 1, L.title, 24, C.ink, { fontStyle: 'bold' }).setOrigin(0.5, 0);
+    fitText(makeText(this, cx, titleY + 29, L.tagline, 8, C.inkSoft).setOrigin(0.5, 0), tw - 12);
+    this.tweens.add({ targets: title, y: titleY - 2.5, yoyo: true, repeat: -1, duration: 1200, ease: 'Sine.InOut' });
+    this.add.image(cx - tw / 2 + 12, titleY + 11, 'ic_paw');
+    this.add.image(cx + tw / 2 - 12, titleY + 11, 'ic_paw');
+    this.add.sprite(Math.round(cx - tw / 2 + 34), titleY - 3, 'cat_tekir').setOrigin(0.5, 1).play('tekir_sit');
 
     const has = save.hasSave() && save.data.day > 1;
-    const by = Math.min(vh * 0.48, roadY - 50);
-    new Button(this, cx, by, { w: 96, h: 22, label: has ? `Devam Et (Gün ${save.data.day})` : 'Oyuna Başla', onClick: () => this.start() });
+    const by = Math.max(titleY + 46 + 14, Math.min(vh * 0.48, roadY - 50));
+    new Button(this, cx, by, { w: 96, h: 22, label: has ? L.menu.resume(save.data.day) : L.menu.start, onClick: () => this.start() });
     if (has || save.friendCount > 0) {
-      new Button(this, cx, by + 26, { w: 96, h: 18, label: 'Yeni Oyun', textSize: 7, onClick: () => this.askReset() });
+      new Button(this, cx, by + 26, { w: 96, h: 18, label: L.menu.newGame, textSize: 7, onClick: () => this.askReset() });
     }
-    makeText(this, vw - 4, vh - 4, 'v1.4', 7, C.cream, { stroke: C.ink, strokeThickness: 3 }).setOrigin(1, 1);
+    makeText(this, vw - 4, vh - 4, 'v1.5', 7, C.cream, { stroke: C.ink, strokeThickness: 3 }).setOrigin(1, 1);
     refreshTextResolution(this, this.zoom);
+  }
+
+  /** Ekranı karartıp ortasına pencere açar */
+  private openModal(build: (c: Phaser.GameObjects.Container, vw: number, vh: number) => void): void {
+    if (this.modal) return;
+    const vw = this.scale.width / this.zoom, vh = this.scale.height / this.zoom;
+    const c = this.add.container(0, 0);
+    this.modal = c;
+    c.add(this.add.rectangle(0, 0, vw, vh, 0x1a1020, 0.6).setOrigin(0).setInteractive());
+    build(c, vw, vh);
+    refreshTextResolution(this, this.zoom);
+  }
+
+  private askLanguage(): void {
+    this.openModal((c, vw, vh) => languageMenu(this, c, vw, vh, () => this.build()));
   }
 
   private askReset(): void {
-    if (this.confirmBox) return;
-    const vw = this.scale.width / this.zoom, vh = this.scale.height / this.zoom;
-    const c = this.add.container(0, 0);
-    this.confirmBox = c;
-    const w = Math.min(170, vw - 16), h = 62;
-    const x = (vw - w) / 2, y = (vh - h) / 2;
-    c.add(this.add.rectangle(0, 0, vw, vh, 0x1a1020, 0.6).setOrigin(0).setInteractive());
-    c.add(panel(this, x, y, w, h));
-    c.add(makeText(this, vw / 2, y + 9, 'Tüm ilerleme silinecek.\nEmin misin?', 8, C.ink, { align: 'center' }).setOrigin(0.5, 0));
-    c.add(new Button(this, vw / 2 - 32, y + h - 14, { w: 56, h: 18, label: 'Sil', onClick: () => { save.reset(); this.build(); } }));
-    c.add(new Button(this, vw / 2 + 32, y + h - 14, { w: 56, h: 18, label: 'Vazgeç', onClick: () => { c.destroy(); this.confirmBox = null; } }));
-    refreshTextResolution(this, this.zoom);
+    this.openModal((c, vw, vh) => {
+      const w = Math.min(170, vw - 16);
+      const text = makeText(this, vw / 2, 0, L.menu.resetAsk, 8, C.ink, { align: 'center', wordWrap: { width: w - 16 } }).setOrigin(0.5, 0);
+      const h = Math.max(62, Math.ceil(text.height) + 42);
+      const x = (vw - w) / 2, y = (vh - h) / 2;
+      c.add([panel(this, x, y, w, h), text.setY(y + 9)]);
+      c.add(new Button(this, vw / 2 - 32, y + h - 14, { w: 56, h: 18, label: L.menu.reset, onClick: () => { save.reset(); this.build(); } }));
+      c.add(new Button(this, vw / 2 + 32, y + h - 14, { w: 56, h: 18, label: L.cancel, onClick: () => { c.destroy(); this.modal = null; } }));
+    });
   }
 
   private start(): void {
-    if (this.confirmBox) return;
+    if (this.modal) return;
     sfx.unlock();
     sfx.meow();
     this.cameras.main.fadeOut(500, 42, 31, 46);

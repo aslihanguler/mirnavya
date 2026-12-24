@@ -4,7 +4,9 @@ import { FONT } from '../config';
 import { shynessOf, type CatDef } from '../data/cats';
 import { FOODS, type FoodId } from '../data/foods';
 import { HEAL_RANGE, HEAL_TRUST_BONUS, SICK_TRUST_CAP, type AilmentId } from '../data/health';
+import { L } from '../i18n';
 import { sfx } from '../systems/audio';
+import { setTextZoom } from '../ui/widgets';
 import type { FoodBowl } from './FoodBowl';
 import type { Player } from './Player';
 
@@ -116,7 +118,7 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
   }
 
   setZoom(z: number): void {
-    this.icon.setResolution(z);
+    setTextZoom(this.icon, z);
   }
 
   // ——— yardımcılar ———
@@ -198,7 +200,7 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
       sfx.sneeze();
       const zoom = (this.scene.registry.get('zoom') as number) ?? 2;
       const t = this.scene.add
-        .text(this.x, this.y - 18, 'Hapşu!', { fontFamily: FONT, fontSize: '8px', color: '#bfe4ff', stroke: '#3a2a3a', strokeThickness: 3, resolution: zoom })
+        .text(this.x, this.y - 18, L.shout.sneeze, { fontFamily: FONT, fontSize: '8px', color: '#bfe4ff', stroke: '#3a2a3a', strokeThickness: 3, resolution: zoom })
         .setOrigin(0.5, 1)
         .setDepth(10002);
       this.scene.tweens.add({ targets: t, y: t.y - 10, alpha: { from: 1, to: 0 }, duration: 1100, onComplete: () => t.destroy() });

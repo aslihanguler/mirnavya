@@ -1,4 +1,5 @@
 import { CATS } from '../src/data/cats';
+import { L } from '../src/i18n';
 import { renderCatSheet, CAT_W, CAT_H, CAT_FRAMES } from '../src/art/catSprite';
 
 const out = document.getElementById('out')!;
@@ -15,6 +16,6 @@ for (const def of CATS.filter((c) => !ids || ids.includes(c.id))) {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(sheet, 0, 0, CAT_W * n, CAT_H, 0, 0, CAT_W * n * S, CAT_H * S);
   const d = document.createElement('div'); d.className = 'c';
-  d.appendChild(c); d.appendChild(document.createTextNode(def.id + ' ' + def.name));
+  d.appendChild(c); d.appendChild(document.createTextNode(def.id + ' ' + L.cats[def.key].name));
   out.appendChild(d);
 }

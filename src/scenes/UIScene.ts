@@ -1,15 +1,16 @@
 import Phaser from 'phaser';
 import { calcZoom, C, DUSK, formatClock } from '../config';
-import { RARITY_COLORS, RARITY_NAMES, type CatDef } from '../data/cats';
-import { BOND_PERKS } from '../data/bonds';
+import { RARITY_COLORS, type CatDef } from '../data/cats';
 import type { SetDef } from '../data/collections';
 import { FOODS } from '../data/foods';
-import { AILMENTS, medkitLimits, REMEDIES, REMEDY_ORDER } from '../data/health';
+import { AILMENT_IDS, medkitLimits, REMEDY_FOR, REMEDY_ORDER } from '../data/health';
 import { levelInfo, UNLOCKS, type UnlockDef, type UnlockId } from '../data/levels';
+import { foodLine, L } from '../i18n';
 import { sfx } from '../systems/audio';
 import { save } from '../systems/save';
 import { joystick, runtime, safeInsets } from '../systems/state';
-import { Button, makeText, panel, Panel, refreshTextResolution, stars } from '../ui/widgets';
+import { languageMenu } from '../ui/languageMenu';
+import { Button, fitText, makeText, panel, Panel, refreshTextResolution, stars } from '../ui/widgets';
 import type { DaySummary, GameScene } from './GameScene';
 
 const JOY_R = 20;
@@ -52,6 +53,7 @@ export class UIScene extends Phaser.Scene {
   private modalQueue: (() => void)[] = [];
   private albumBtn!: Button;
   private soundBtn!: Button;
+  private langBtn!: Button;
   private foodBtn!: Button;
   private foodBadge!: Panel;
   private foodCount!: Phaser.GameObjects.Text;
@@ -90,10 +92,10 @@ export class UIScene extends Phaser.Scene {
     this.hud = this.add.container(0, 0);
     this.clockPanel = panel(this, 0, 0, PANEL_W, 22, 'panel_dark');
     this.timeIcon = this.add.image(0, 0, 'ic_sun');
-    this.dayText = makeText(this, 0, 0, 'Gün 1', 8, C.cream);
+    this.dayText = makeText(this, 0, 0, L.hud.day(1), 8, C.cream);
     this.clockText = makeText(this, 0, 0, '07:00', 8, '#f8d890').setOrigin(1, 0);
     this.statusText = makeText(this, 0, 0, '', 7, C.cream, { stroke: C.ink, strokeThickness: 3 });
-    this.levelText = makeText(this, 0, 0, 'Sv 1', 7, '#ffe680');
+    this.levelText = makeText(this, 0, 0, L.hud.level(1), 7, '#ffe680');
     this.xpBar = this.add.graphics();
     // saat paneline dokununca seviye ve eşya listesi açılır
     const levelHit = this.add.zone(0, 0, PANEL_W, 22).setOrigin(0).setInteractive({ useHandCursor: true });
@@ -104,17 +106,18 @@ export class UIScene extends Phaser.Scene {
     this.albumBtn = new Button(this, 0, 0, { w: 32, h: 26, icon: 'ic_paw', label: '0/50', textSize: 7, onClick: () => this.openAlbum() });
     this.albumBtn.icon!.y -= 3; // pati sayının üstüne binmesin
     this.soundBtn = new Button(this, 0, 0, { w: 18, h: 18, icon: 'ic_sound_on', onClick: () => this.toggleSound() });
+    this.langBtn = new Button(this, 0, 0, { w: 18, h: 18, icon: 'ic_globe', onClick: () => this.openLanguage() });
     this.foodBtn = new Button(this, 0, 0, { w: 38, h: 38, tex: 'rbtn', icon: 'food_kuru', iconScale: 1.3, onClick: () => this.game.events.emit('ui-food') });
     this.foodBadge = panel(this, 0, 0, 18, 12, 'panel_dark');
     this.foodCount = makeText(this, 0, 0, '0', 7, C.cream).setOrigin(0.5);
     this.cycleBtn = new Button(this, 0, 0, { w: 16, h: 14, icon: 'ic_cycle', onClick: () => this.game.events.emit('ui-cycle') });
-    this.crouchBtn = new Button(this, 0, 0, { w: 36, h: 18, label: 'Çömel', onClick: () => this.game.events.emit('ui-crouch') });
-    this.doorBtn = new Button(this, 0, 0, { w: 46, h: 30, icon: 'ic_home', label: 'Eve Gir', onClick: () => this.doorRequest() });
-    this.healBtn = new Button(this, 0, 0, { w: 50, h: 30, icon: 'ic_rem_surup', label: 'Tedavi Et', onClick: () => this.game.events.emit('ui-heal') });
-    this.petBtn = new Button(this, 0, 0, { w: 40, h: 30, icon: 'ic_heart', label: 'Sev', onClick: () => this.game.events.emit('ui-pet') });
-    this.vetBtn = new Button(this, 0, 0, { w: 50, h: 30, icon: 'ic_cross', label: 'Veteriner', onClick: () => this.game.events.emit('ui-vet') });
-    this.pispisBtn = new Button(this, 0, 0, { w: 36, h: 18, label: 'Pışpış', onClick: () => this.game.events.emit('ui-pispis') });
-    this.bikeBtn = new Button(this, 0, 0, { w: 40, h: 18, label: 'Bisiklet', onClick: () => this.game.events.emit('ui-bike') });
+    this.crouchBtn = new Button(this, 0, 0, { w: 36, h: 18, label: L.hud.crouch, onClick: () => this.game.events.emit('ui-crouch') });
+    this.doorBtn = new Button(this, 0, 0, { w: 46, h: 30, icon: 'ic_home', label: L.hud.door, onClick: () => this.doorRequest() });
+    this.healBtn = new Button(this, 0, 0, { w: 50, h: 30, icon: 'ic_rem_surup', label: L.hud.heal, onClick: () => this.game.events.emit('ui-heal') });
+    this.petBtn = new Button(this, 0, 0, { w: 40, h: 30, icon: 'ic_heart', label: L.hud.pet, onClick: () => this.game.events.emit('ui-pet') });
+    this.vetBtn = new Button(this, 0, 0, { w: 50, h: 30, icon: 'ic_cross', label: L.hud.vet, onClick: () => this.game.events.emit('ui-vet') });
+    this.pispisBtn = new Button(this, 0, 0, { w: 36, h: 18, label: L.hud.call, onClick: () => this.game.events.emit('ui-pispis') });
+    this.bikeBtn = new Button(this, 0, 0, { w: 40, h: 18, label: L.hud.bike, onClick: () => this.game.events.emit('ui-bike') });
     this.medPanel = panel(this, 0, 0, PANEL_W, 14, 'panel_dark');
     this.hud.add(this.medPanel);
     for (const r of REMEDY_ORDER) {
@@ -124,11 +127,11 @@ export class UIScene extends Phaser.Scene {
       this.medTexts.push(tx);
       this.hud.add([ic, tx]);
     }
-    this.keyHint = makeText(this, 0, 0, 'WASD: yürü · Shift: sessiz · Boşluk: mama · Q: mama türü · C: çömel · F: tedavi · V: sev · P: pışpış · B: bisiklet · E: albüm · Enter: kapı', 7, C.cream, {
+    this.keyHint = makeText(this, 0, 0, L.hud.keys, 7, C.cream, {
       stroke: C.ink,
       strokeThickness: 3,
     }).setAlpha(0.85);
-    this.hud.add([this.albumBtn, this.soundBtn, this.foodBtn, this.foodBadge, this.foodCount, this.cycleBtn, this.crouchBtn, this.pispisBtn, this.bikeBtn, this.doorBtn, this.healBtn, this.vetBtn, this.petBtn, this.keyHint]);
+    this.hud.add([this.albumBtn, this.soundBtn, this.langBtn, this.foodBtn, this.foodBadge, this.foodCount, this.cycleBtn, this.crouchBtn, this.pispisBtn, this.bikeBtn, this.doorBtn, this.healBtn, this.vetBtn, this.petBtn, this.keyHint]);
 
     this.joyBase = this.add.image(0, 0, 'joy_base').setVisible(false).setScale(0.9);
     this.joyKnob = this.add.image(0, 0, 'joy_knob').setVisible(false);
@@ -195,7 +198,11 @@ export class UIScene extends Phaser.Scene {
     this.statusText.setPosition(ml + 2, mt + 25);
 
     this.albumBtn.setPosition(this.vw - mr - 16, mt + 13);
-    this.soundBtn.setPosition(this.vw - mr - 32 - 12, mt + 9);
+    const sx = this.vw - mr - 32 - 12;
+    this.soundBtn.setPosition(sx, mt + 9);
+    // dil düğmesi sesin solunda; dar ekranda saat paneline değecekse altında
+    if (sx - 21 - 9 >= ml + PANEL_W + 3) this.langBtn.setPosition(sx - 21, mt + 9);
+    else this.langBtn.setPosition(sx, mt + 30);
 
     const fx = this.vw - mr - 21, fy = this.vh - mb - 21;
     this.foodBtn.setPosition(fx, fy);
@@ -274,9 +281,9 @@ export class UIScene extends Phaser.Scene {
     this.toastText.setPosition(0, 4);
     // üst sıradaki saat paneli ile düğmelerin arasına sığmıyorsa altlarına in
     const m = this.margin;
-    const left = m.l + PANEL_W + 4, right = this.vw - m.r - 54 - 4;
+    const left = m.l + PANEL_W + 4, right = Math.min(this.soundBtn.x, this.langBtn.x) - 9 - 4;
     const fits = this.vw / 2 - tw / 2 >= left && this.vw / 2 + tw / 2 <= right;
-    this.toastBox.setPosition(this.vw / 2, fits ? m.t + 2 : m.t + (this.medPanel.visible ? 52 : 36));
+    this.toastBox.setPosition(this.vw / 2, fits ? m.t + 2 : m.t + (this.medPanel.visible ? 52 : this.langBtn.x === this.soundBtn.x ? 41 : 36));
     this.toastBox.setAlpha(1);
     this.toastShownAt = this.time.now;
     this.toastUntil = this.time.now + ms;
@@ -297,7 +304,31 @@ export class UIScene extends Phaser.Scene {
       this.game.events.emit('ui-sleep');
       return;
     }
-    this.confirm('Günü bitirip eve dönmek ister misin?', 'Uyu', () => this.game.events.emit('ui-sleep'));
+    this.confirm(L.endDay.ask, L.endDay.yes, () => this.game.events.emit('ui-sleep'));
+  }
+
+  private openLanguage(): void {
+    if (this.modal || !this.hud.visible) return;
+    this.scene.pause('Game');
+    this.openModal((c) => languageMenu(this, c, this.vw, this.vh, () => {
+      this.closeModal();
+      this.relabel();
+      this.scene.resume('Game');
+    }));
+  }
+
+  /** Dil değişince sabit yazıları yenile; kalanını update zaten her karede yazıyor */
+  private relabel(): void {
+    this.doorBtn.setLabel(L.hud.door);
+    this.healBtn.setLabel(L.hud.heal);
+    this.petBtn.setLabel(L.hud.pet);
+    this.vetBtn.setLabel(L.hud.vet);
+    this.keyHint.setText(L.hud.keys);
+    // önceki dilde kalmış bildirimler
+    this.toastQueue = [];
+    this.toastUntil = 0;
+    this.toastBox.setAlpha(0);
+    this.layout();
   }
 
   private openAlbum(): void {
@@ -354,7 +385,7 @@ export class UIScene extends Phaser.Scene {
       c.add(makeText(this, this.vw / 2, y + 10, text, 8, C.ink, { align: 'center', wordWrap: { width: w - 16 } }).setOrigin(0.5, 0));
       // Oyun sahnesi devam etmeden gün sonu kararması ilerlemez — önce resume
       c.add(new Button(this, this.vw / 2 - 32, y + h - 15, { w: 56, h: 18, label: yes, onClick: () => { this.closeModal(); this.scene.resume('Game'); onYes(); } }));
-      c.add(new Button(this, this.vw / 2 + 32, y + h - 15, { w: 56, h: 18, label: 'Vazgeç', onClick: () => { this.closeModal(); this.scene.resume('Game'); } }));
+      c.add(new Button(this, this.vw / 2 + 32, y + h - 15, { w: 56, h: 18, label: L.cancel, onClick: () => { this.closeModal(); this.scene.resume('Game'); } }));
     });
   }
 
@@ -370,7 +401,7 @@ export class UIScene extends Phaser.Scene {
       const x = (this.vw - w) / 2, y = (this.vh - h) / 2;
       const cx = this.vw / 2;
       c.add(panel(this, x, y, w, h));
-      c.add(makeText(this, cx, y + 6, isNew ? 'Yeni Dost!' : raised ? 'Bağınız güçlendi!' : 'Eski dostun!', 12, C.pink, { fontStyle: 'bold' }).setOrigin(0.5, 0));
+      c.add(makeText(this, cx, y + 6, isNew ? L.friend.isNew : raised ? L.friend.raised : L.friend.old, 12, C.pink, { fontStyle: 'bold' }).setOrigin(0.5, 0));
       const glow = this.add.image(cx, y + 54, 'glow').setScale(1.2).setAlpha(0.6);
       const sprite = this.add.image(cx, y + 74, 'cat_' + def.key, 'happy').setOrigin(0.5, 1).setScale(3);
       c.add([glow, sprite]);
@@ -380,40 +411,52 @@ export class UIScene extends Phaser.Scene {
         c.add(sp);
         this.tweens.add({ targets: sp, alpha: { from: 0, to: 1 }, yoyo: true, repeat: -1, delay: i * 240, duration: 500 });
       }
-      c.add(makeText(this, cx, y + 78, `#${String(def.id).padStart(2, '0')} ${def.name}`, 10, C.ink, { fontStyle: 'bold' }).setOrigin(0.5, 0));
+      c.add(makeText(this, cx, y + 78, `#${String(def.id).padStart(2, '0')} ${L.cats[def.key].name}`, 10, C.ink, { fontStyle: 'bold' }).setOrigin(0.5, 0));
       const st = stars(this, cx - 22, y + 92, def.rarity);
       c.add(st);
-      c.add(makeText(this, cx, y + 101, RARITY_NAMES[def.rarity], 7, RARITY_COLORS[def.rarity]).setOrigin(0.5, 0));
-      const sub = isNew ? `Bacağına sürtündü ve albümüne katıldı!` : `Bağ ${bond}/5: ${BOND_PERKS[bond]}`;
+      c.add(makeText(this, cx, y + 101, L.rarity[def.rarity], 7, RARITY_COLORS[def.rarity]).setOrigin(0.5, 0));
+      const sub = isNew ? L.friend.joined : L.friend.bond(bond, L.bondPerks[bond as 1 | 2 | 3 | 4 | 5]);
       c.add(makeText(this, cx, y + 111, sub, 7, C.inkSoft, { align: 'center', wordWrap: { width: w - 14 } }).setOrigin(0.5, 0));
-      c.add(new Button(this, cx, y + h - 13, { w: 60, h: 18, label: 'Harika!', onClick: () => { this.closeModal(); this.scene.resume('Game'); } }));
+      c.add(new Button(this, cx, y + h - 13, { w: 60, h: 18, label: L.great, onClick: () => { this.closeModal(); this.scene.resume('Game'); } }));
     });
+  }
+
+  /** Boyu içeriğine göre ayarlanan pencere: fill içindekileri sol üste göre dizer, gereken boyu döndürür */
+  private sheet(c: Phaser.GameObjects.Container, maxW: number, fill: (box: Phaser.GameObjects.Container, w: number) => number): void {
+    const w = Math.floor(Math.min(maxW, this.vw - 12));
+    const box = this.add.container(0, 0);
+    const h = Math.ceil(fill(box, w));
+    box.addAt(panel(this, 0, 0, w, h), 0);
+    box.setPosition(Math.round((this.vw - w) / 2), Math.max(2, Math.round((this.vh - h) / 2)));
+    c.add(box);
   }
 
   private showVet(given: boolean): void {
     this.scene.pause('Game');
-    this.openModal((c) => {
-      const w = Math.min(196, this.vw - 12), h = Math.min(150, this.vh - 12);
-      const x = (this.vw - w) / 2, y = (this.vh - h) / 2;
-      const cx = this.vw / 2;
-      c.add(panel(this, x, y, w, h));
-      c.add(this.add.image(x + 14, y + 13, 'ic_cross'));
-      c.add(makeText(this, cx, y + 6, 'Veteriner', 12, C.ink, { fontStyle: 'bold' }).setOrigin(0.5, 0));
-      const msg = given
-        ? `Veteriner: Hasta bir kedi görürsen bunlar işine yarar. Her gün uğra, ${medkitLimits(save.has('ilac')).daily}'şer tane veririm!`
-        : 'Veteriner: Bugünkü ilaçlarını aldın. Yarın yine uğra!';
-      c.add(makeText(this, x + 10, y + 24, msg, 7, C.inkSoft, { wordWrap: { width: w - 20 } }));
+    this.openModal((c) => this.sheet(c, 196, (box, w) => {
+      const lim = medkitLimits(save.has('ilac'));
       const kit = save.data.medkit;
-      REMEDY_ORDER.forEach((r, i) => {
-        const ry = y + 56 + i * 18;
-        const ail = Object.values(AILMENTS).find((a) => a.remedy === r)!;
-        c.add(this.add.image(x + 18, ry + 5, 'ic_rem_' + r).setScale(1.4));
-        c.add(makeText(this, x + 30, ry - 1, `${REMEDIES[r].name}  ×${kit[r]}`, 8, C.ink));
-        c.add(makeText(this, x + 30, ry + 8, `${ail.name}: ${ail.symptom}`, 7, C.inkSoft, { wordWrap: { width: w - 40 } }));
-      });
-      c.add(makeText(this, cx, y + h - 30, `Çantada her ilaçtan en fazla ${medkitLimits(save.has('ilac')).max} tane taşıyabilirsin.`, 7, C.inkSoft).setOrigin(0.5, 0));
-      c.add(new Button(this, cx, y + h - 12, { w: 70, h: 18, label: 'Teşekkürler', onClick: () => { this.closeModal(); this.scene.resume('Game'); } }));
-    });
+      box.add(this.add.image(14, 13, 'ic_cross'));
+      box.add(makeText(this, w / 2, 6, L.vet.title, 12, C.ink, { fontStyle: 'bold' }).setOrigin(0.5, 0));
+      const msg = makeText(this, 10, 24, given ? L.vet.given(lim.daily) : L.vet.taken, 7, C.inkSoft, { wordWrap: { width: w - 20 } });
+      box.add(msg);
+      let y = Math.ceil(msg.y + msg.height) + 6;
+      for (const r of REMEDY_ORDER) {
+        const ail = L.ailments[AILMENT_IDS.find((a) => REMEDY_FOR[a] === r)!];
+        const desc = makeText(this, 30, y + 8, `${ail.name}: ${ail.symptom}`, 7, C.inkSoft, { wordWrap: { width: w - 40 } });
+        box.add([
+          this.add.image(18, y + 5, 'ic_rem_' + r).setScale(1.4),
+          makeText(this, 30, y - 1, `${L.remedies[r]}  ×${kit[r]}`, 8, C.ink),
+          desc,
+        ]);
+        y = Math.ceil(desc.y + desc.height) + 3;
+      }
+      const limit = makeText(this, w / 2, y + 3, L.vet.limit(lim.max), 7, C.inkSoft, { align: 'center', wordWrap: { width: w - 16 } }).setOrigin(0.5, 0);
+      box.add(limit);
+      const h = Math.ceil(limit.y + limit.height) + 26;
+      box.add(new Button(this, w / 2, h - 12, { w: 70, h: 18, label: L.vet.thanks, onClick: () => { this.closeModal(); this.scene.resume('Game'); } }));
+      return h;
+    }));
   }
 
   private unlockIcon(id: UnlockId, x: number, y: number, scale = 1): Phaser.GameObjects.Image {
@@ -427,34 +470,37 @@ export class UIScene extends Phaser.Scene {
       return;
     }
     this.scene.pause('Game');
-    this.openModal((c) => {
-      const w = Math.min(190, this.vw - 12), h = Math.min(unlocks.length ? 156 : 112, this.vh - 12);
-      const x = (this.vw - w) / 2, y = (this.vh - h) / 2;
-      const cx = this.vw / 2;
-      c.add(panel(this, x, y, w, h));
-      c.add(this.add.image(cx, y + 20, 'glow').setScale(0.9).setAlpha(0.7));
-      const title = makeText(this, cx, y + 6, `Seviye ${level}!`, 14, C.gold, { fontStyle: 'bold', stroke: C.ink, strokeThickness: 3 }).setOrigin(0.5, 0);
-      c.add(title);
+    this.openModal((c) => this.sheet(c, 190, (box, w) => {
+      const cx = w / 2;
+      const centered = { align: 'center', wordWrap: { width: w - 12 } };
+      box.add(this.add.image(cx, 20, 'glow').setScale(0.9).setAlpha(0.7));
+      const title = makeText(this, cx, 6, L.levelUp.title(level), 14, C.gold, { fontStyle: 'bold', stroke: C.ink, strokeThickness: 3 }).setOrigin(0.5, 0);
+      box.add(title);
       this.tweens.add({ targets: title, scale: { from: 0.6, to: 1 }, duration: 400, ease: 'Back.Out' });
-      const r = save.ration(level);
-      c.add(makeText(this, cx, y + 28, `Her sabah daha çok mama gelecek:\n${r.kuru} kuru · ${r.yas} yaş · ${r.tavuk} tavuk · ${r.ton} ton`, 7, C.ink, { align: 'center' }).setOrigin(0.5, 0));
-      c.add(makeText(this, cx, y + 50, 'Seviye hediyesi: +3 kuru, +1 yaş mama', 7, C.inkSoft).setOrigin(0.5, 0));
-      let ty = y + 64;
+      const more = makeText(this, cx, 28, `${L.levelUp.more}\n${foodLine(save.ration(level))}`, 7, C.ink, centered).setOrigin(0.5, 0);
+      const gift = makeText(this, cx, Math.ceil(more.y + more.height) + 3, L.levelUp.gift, 7, C.inkSoft, centered).setOrigin(0.5, 0);
+      box.add([more, gift]);
+      let ty = Math.ceil(gift.y + gift.height) + 5;
       for (const u of unlocks) {
-        c.add(panel(this, x + 8, ty, w - 16, 46, 'card'));
-        c.add(makeText(this, x + 14, ty + 3, 'Yeni eşya açıldı!', 7, C.pink));
-        c.add(this.unlockIcon(u.id, x + 22, ty + 23, 1.5));
-        c.add(makeText(this, x + 36, ty + 13, u.name, 9, C.ink, { fontStyle: 'bold' }));
-        c.add(makeText(this, x + 36, ty + 24, u.desc, 7, C.inkSoft, { wordWrap: { width: w - 50 } }));
-        ty += 50;
+        const desc = makeText(this, 36, ty + 24, L.unlocks[u.id].desc, 7, C.inkSoft, { wordWrap: { width: w - 50 } });
+        const cardH = Math.max(46, Math.ceil(desc.height) + 28);
+        box.add([
+          panel(this, 8, ty, w - 16, cardH, 'card'),
+          makeText(this, 14, ty + 3, L.levelUp.unlocked, 7, C.pink),
+          this.unlockIcon(u.id, 22, ty + 23, 1.5),
+          makeText(this, 36, ty + 13, L.unlocks[u.id].name, 9, C.ink, { fontStyle: 'bold' }),
+          desc,
+        ]);
+        ty += cardH + 4;
       }
       for (let i = 0; i < 6; i++) {
-        const sp = this.add.image(cx + Phaser.Math.Between(-60, 60), y + Phaser.Math.Between(6, 30), 'sparkle').setAlpha(0);
-        c.add(sp);
+        const sp = this.add.image(cx + Phaser.Math.Between(-60, 60), Phaser.Math.Between(6, 30), 'sparkle').setAlpha(0);
+        box.add(sp);
         this.tweens.add({ targets: sp, alpha: { from: 0, to: 1 }, yoyo: true, repeat: -1, delay: i * 200, duration: 500 });
       }
-      c.add(new Button(this, cx, y + h - 13, { w: 60, h: 18, label: 'Harika!', onClick: () => { this.closeModal(); this.scene.resume('Game'); } }));
-    });
+      box.add(new Button(this, cx, ty + 15, { w: 60, h: 18, label: L.great, onClick: () => { this.closeModal(); this.scene.resume('Game'); } }));
+      return ty + 28;
+    }));
   }
 
   private showSetReward(s: SetDef): void {
@@ -469,8 +515,8 @@ export class UIScene extends Phaser.Scene {
       const x = (this.vw - w) / 2, y = (this.vh - h) / 2;
       const cx = this.vw / 2;
       c.add(panel(this, x, y, w, h));
-      c.add(makeText(this, cx, y + 6, 'Koleksiyon tamam!', 12, C.gold, { fontStyle: 'bold', stroke: C.ink, strokeThickness: 3 }).setOrigin(0.5, 0));
-      c.add(makeText(this, cx, y + 23, `${s.name} · ${s.cats.length} kedi`, 8, C.ink).setOrigin(0.5, 0));
+      c.add(makeText(this, cx, y + 6, L.setDone.title, 12, C.gold, { fontStyle: 'bold', stroke: C.ink, strokeThickness: 3 }).setOrigin(0.5, 0));
+      c.add(makeText(this, cx, y + 23, L.setDone.cats(L.sets[s.id].name, s.cats.length), 8, C.ink).setOrigin(0.5, 0));
       const show = s.cats.slice(0, 5);
       show.forEach((key, i) => {
         const cat = this.add.image(cx + (i - (show.length - 1) / 2) * 32, y + 64, 'cat_' + key, 'happy').setOrigin(0.5, 1);
@@ -478,11 +524,11 @@ export class UIScene extends Phaser.Scene {
         this.tweens.add({ targets: cat, y: y + 61, yoyo: true, repeat: -1, duration: 420, delay: i * 90, ease: 'Sine.InOut' });
       });
       c.add(panel(this, x + 8, y + 70, w - 16, 48, 'card'));
-      c.add(makeText(this, x + 14, y + 73, 'Kalıcı ödül', 7, C.pink));
+      c.add(makeText(this, x + 14, y + 73, L.setDone.reward, 7, C.pink));
       c.add(this.add.image(x + 22, y + 94, 'ic_star').setScale(1.6));
-      c.add(makeText(this, x + 36, y + 83, s.reward, 9, C.ink, { fontStyle: 'bold' }));
-      c.add(makeText(this, x + 36, y + 95, s.effect, 7, C.inkSoft, { wordWrap: { width: w - 52 } }));
-      c.add(new Button(this, cx, y + h - 13, { w: 60, h: 18, label: 'Harika!', onClick: () => { this.closeModal(); this.scene.resume('Game'); } }));
+      c.add(makeText(this, x + 36, y + 83, L.sets[s.id].reward, 9, C.ink, { fontStyle: 'bold' }));
+      c.add(makeText(this, x + 36, y + 95, L.sets[s.id].effect, 7, C.inkSoft, { wordWrap: { width: w - 52 } }));
+      c.add(new Button(this, cx, y + h - 13, { w: 60, h: 18, label: L.great, onClick: () => { this.closeModal(); this.scene.resume('Game'); } }));
     });
   }
 
@@ -491,62 +537,70 @@ export class UIScene extends Phaser.Scene {
     if (this.modal || !this.hud.visible) return;
     this.scene.pause('Game');
     this.openModal((c) => {
-      // uzun ekranda tek sütun, yatay ekranda iki sütun
-      const rowH = 17;
-      const tall = 34 + UNLOCKS.length * rowH + 10;
-      const cols = this.vh - 8 >= tall ? 1 : 2;
+      const maxH = this.vh - 8;
+      // satırlar tek sütuna rahat sığmıyorsa (yatay ekran) iki sütun
+      const cols = (maxH - 40) / UNLOCKS.length >= 15 ? 1 : 2;
       const rows = Math.ceil(UNLOCKS.length / cols);
-      const w = Math.min(cols === 1 ? 220 : 290, this.vw - 12), h = Math.min(34 + rows * rowH + 10, this.vh - 8);
-      const x = (this.vw - w) / 2, y = (this.vh - h) / 2;
-      c.add(panel(this, x, y, w, h));
-      const info = levelInfo(save.data.xp);
-      c.add(makeText(this, x + 8, y + 5, `Seviye ${info.level}`, 11, C.ink, { fontStyle: 'bold' }));
-      c.add(makeText(this, x + 8, y + 18, info.need ? `${info.into} / ${info.need} XP` : 'En yüksek seviye!', 7, C.inkSoft));
-      const r = save.ration();
-      c.add(makeText(this, x + w - 28, y + 5, `Günlük mama:\n${r.kuru} kuru · ${r.yas} yaş\n${r.tavuk} tavuk · ${r.ton} ton`, 7, C.inkSoft, { align: 'right' }).setOrigin(1, 0));
-      c.add(new Button(this, x + w - 12, y + 12, { w: 18, h: 18, icon: 'ic_close', onClick: () => { this.closeModal(); this.scene.resume('Game'); } }));
-      UNLOCKS.forEach((u, i) => {
-        const ry = y + 34 + (i % rows) * rowH;
-        const lx = x + Math.floor(i / rows) * (w / cols);
-        const owned = info.level >= u.level;
-        const ic = this.unlockIcon(u.id, lx + 16, ry + rowH / 2, 1).setAlpha(owned ? 1 : 0.35);
-        c.add(ic);
-        c.add(makeText(this, lx + 28, ry + 1, `${u.name}  ·  Sv ${u.level}`, 7, owned ? C.ink : C.inkSoft, { fontStyle: owned ? 'bold' : 'normal' }));
-        c.add(makeText(this, lx + 28, ry + 8, u.short, 6, C.inkSoft));
+      this.sheet(c, cols === 1 ? 220 : 290, (box, w) => {
+        const info = levelInfo(save.data.xp);
+        const r = save.ration();
+        const level = makeText(this, 8, 5, L.items.title(info.level), 11, C.ink, { fontStyle: 'bold' });
+        const xp = makeText(this, 8, 18, info.need ? `${info.into} / ${info.need} XP` : L.items.max, 7, C.inkSoft);
+        const ration = makeText(this, w - 28, 5, `${L.items.ration}\n${foodLine(r, ' · ', ['kuru', 'yas'])}\n${foodLine(r, ' · ', ['tavuk', 'ton'])}`, 7, C.inkSoft, { align: 'right' }).setOrigin(1, 0);
+        let head = 34;
+        // dar ekranda günlük mama başlığın yanına sığmazsa altına iner
+        if (8 + Math.max(level.width, xp.width) + 6 > w - 28 - ration.width) {
+          ration.setOrigin(0, 0).setAlign('left').setPosition(8, 28);
+          head = Math.ceil(28 + ration.height) + 3;
+        }
+        box.add([level, xp, ration]);
+        box.add(new Button(this, w - 12, 12, { w: 18, h: 18, icon: 'ic_close', onClick: () => { this.closeModal(); this.scene.resume('Game'); } }));
+        const rowH = Math.min(17, Math.floor((maxH - head - 6) / rows));
+        UNLOCKS.forEach((u, i) => {
+          const ry = head + (i % rows) * rowH;
+          const lx = Math.floor(i / rows) * (w / cols);
+          const room = w / cols - 28 - 6;
+          const owned = info.level >= u.level;
+          box.add(this.unlockIcon(u.id, lx + 16, ry + rowH / 2, 1).setAlpha(owned ? 1 : 0.35));
+          box.add(fitText(makeText(this, lx + 28, ry + 1, `${L.unlocks[u.id].name}  ·  ${L.hud.level(u.level)}`, 7, owned ? C.ink : C.inkSoft, { fontStyle: owned ? 'bold' : 'normal' }), room));
+          box.add(fitText(makeText(this, lx + 28, ry + 8, L.unlocks[u.id].short, 6, C.inkSoft), room));
+        });
+        return head + rows * rowH + 6;
       });
     });
   }
 
   private showSummary(s: DaySummary): void {
     this.hud.setVisible(false);
-    this.openModal((c) => {
-      const w = Math.min(190, this.vw - 12), h = Math.min(s.newFriends.length ? 162 : 116, this.vh - 12);
-      const x = (this.vw - w) / 2, y = (this.vh - h) / 2;
-      const cx = this.vw / 2;
-      c.add(panel(this, x, y, w, h));
-      c.add(this.add.image(x + 14, y + 13, 'ic_moon'));
-      c.add(makeText(this, cx, y + 6, `${s.day}. gün bitti`, 12, C.ink, { fontStyle: 'bold' }).setOrigin(0.5, 0));
+    this.openModal((c) => this.sheet(c, 190, (box, w) => {
+      box.add(this.add.image(14, 13, 'ic_moon'));
+      box.add(makeText(this, w / 2, 6, L.summary.title(s.day), 12, C.ink, { fontStyle: 'bold' }).setOrigin(0.5, 0));
       const comp = save.completion;
       const lines = [
-        `Beslenen kedi: ${s.fed} · İyileştirilen: ${s.healed}`,
-        `Yeni görülen tür: ${s.newSeen.length}`,
-        `Albüm: ${comp.friends}/${comp.total} dost · ${comp.seen} görüldü`,
-        `+${s.xp} XP · Seviye ${save.level}${save.level > s.levelFrom ? ' (yükseldi!)' : ''}`,
+        L.summary.fed(s.fed, s.healed),
+        L.summary.seen(s.newSeen.length),
+        L.summary.album(comp.friends, comp.total, comp.seen),
+        L.summary.xp(s.xp, save.level, save.level > s.levelFrom),
       ];
-      c.add(makeText(this, x + 12, y + 26, lines.join('\n'), 8, C.ink, { lineSpacing: 2 }));
-      c.add(makeText(this, x + 12, y + 76, s.newFriends.length ? 'Bugünün yeni dostları:' : 'Bugün yeni dost edinemedin. Yarın tekrar dene!', 8, C.inkSoft, { wordWrap: { width: w - 24 } }));
-      s.newFriends.slice(0, 5).forEach((def, i) => {
-        const px = x + 26 + i * 34;
-        c.add(this.add.image(px, y + 112, 'cat_' + def.key, 'happy').setOrigin(0.5, 1).setScale(1.2));
-      });
-      c.add(new Button(this, cx, y + h - 13, {
-        w: 96, h: 18, label: 'Uyu ve yarına geç',
+      const body = makeText(this, 12, 26, lines.join('\n'), 8, C.ink, { lineSpacing: 2, wordWrap: { width: w - 20 } });
+      const news = makeText(this, 12, Math.ceil(body.y + body.height) + 4, s.newFriends.length ? L.summary.newFriends : L.summary.none, 8, C.inkSoft, { wordWrap: { width: w - 24 } });
+      box.add([body, news]);
+      let y = Math.ceil(news.y + news.height);
+      if (s.newFriends.length) {
+        y += 23;
+        // tam boyutta ve tam pikselde: kesirli ölçekte Canvas çizici komşu karenin kenarını da çiziyor
+        const gap = Math.min(34, (w - 50) / 4);
+        s.newFriends.slice(0, 5).forEach((def, i) => box.add(this.add.image(Math.round(25 + i * gap), y, 'cat_' + def.key, 'happy').setOrigin(0.5, 1)));
+      }
+      box.add(new Button(this, w / 2, y + 19, {
+        w: 96, h: 18, label: L.summary.sleep,
         onClick: () => {
           this.closeModal();
           (this.scene.get('Game') as GameScene).startNextDay();
         },
       }));
-    });
+      return y + 32;
+    }));
   }
 
   // ——— döngü ———
@@ -554,7 +608,7 @@ export class UIScene extends Phaser.Scene {
   update(): void {
     const min = runtime.minutes;
     this.clockText.setText(formatClock(min));
-    this.dayText.setText(`Gün ${save.data.day}`);
+    this.dayText.setText(L.hud.day(save.data.day));
     this.timeIcon.setTexture(min >= DUSK ? 'ic_moon' : 'ic_sun');
     const comp = save.completion;
     this.albumBtn.setLabel(`${comp.friends}/${comp.total}`);
@@ -563,14 +617,14 @@ export class UIScene extends Phaser.Scene {
     const count = save.data.pantry[food.id];
     this.foodCount.setText(String(count));
     this.foodBtn.setAlpha(count > 0 ? 1 : 0.5);
-    this.crouchBtn.setLabel(runtime.crouching ? 'Kalk' : 'Çömel');
+    this.crouchBtn.setLabel(runtime.crouching ? L.hud.stand : L.hud.crouch);
     this.pispisBtn.setVisible(save.has('pispis'));
     const cd = Math.ceil(runtime.callCooldown);
-    this.pispisBtn.setLabel(cd > 0 ? `${cd} sn` : 'Pışpış').setAlpha(cd > 0 ? 0.6 : 1);
-    this.bikeBtn.setVisible(save.has('bisiklet')).setLabel(runtime.riding ? 'İn' : 'Bisiklet');
+    this.pispisBtn.setLabel(cd > 0 ? L.hud.seconds(cd) : L.hud.call).setAlpha(cd > 0 ? 0.6 : 1);
+    this.bikeBtn.setVisible(save.has('bisiklet')).setLabel(runtime.riding ? L.hud.dismount : L.hud.bike);
 
     const info = levelInfo(save.data.xp);
-    this.levelText.setText(`Sv ${info.level}`);
+    this.levelText.setText(L.hud.level(info.level));
     const fill = info.need ? Math.round((34 * info.into) / info.need) : 34;
     if (fill !== this.xpShown) {
       this.xpShown = fill;
@@ -594,7 +648,7 @@ export class UIScene extends Phaser.Scene {
       this.medTexts[i].setVisible(showKit).setText(String(kit[r]));
     });
     this.statusText.setY(this.margin.t + (showKit ? 41 : 25));
-    this.statusText.setText(runtime.crouching ? 'Çömeldin — kediler daha rahat' : runtime.sneaking ? 'Sessiz adımlar...' : '');
+    this.statusText.setText(runtime.crouching ? L.hud.crouching : runtime.sneaking ? L.hud.sneaking : '');
 
     // bildirim kuyruğu
     const now = this.time.now;

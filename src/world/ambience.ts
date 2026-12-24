@@ -86,6 +86,12 @@ export class Ambience {
     this.statics.push({ img, l: b.left - 4, r: b.right + 4, t: b.top - 4, b: b.bottom + 4 });
   }
 
+  /** Ekran döndüğünde: pencere açıkken oyun duraklar ve gizleme güncellenmez, arkada boşluk kalmasın */
+  showAll(): void {
+    for (const s of this.statics) s.img.setVisible(true);
+    this.cullWait = 0;
+  }
+
   update(dt: number, min: number): void {
     this.t += dt;
     const view = this.scene.cameras.main.worldView;

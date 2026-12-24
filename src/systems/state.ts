@@ -21,7 +21,7 @@ export const runtime = {
   /** Yakında, bugün henüz sevilmemiş bir bahçe dostu var mı */
   pet: false,
   /** Yakındaki tedavi edilebilir hasta kedi (yoksa null) */
-  heal: null as null | { name: string; remedy: RemedyId; has: boolean },
+  heal: null as null | { remedy: RemedyId; has: boolean },
 };
 
 /** Çentikli telefonlar için güvenli alan (CSS pikseli) */
