@@ -2,7 +2,7 @@ import { PixelCanvas } from './pixel';
 
 // Dekor çizimlerinden türetilen dokular: yere düşen gölge, yanan pencere, sallanan yapraklar
 
-const NO_SHADOW = ['pond', 'boat', 'rock', 'flowerpot', 'fence_h', 'fence_v'];
+const NO_SHADOW = ['pond', 'boat', 'rock', 'flowerpot', 'fence_h', 'fence_v', 'isik_ipi', 'orman'];
 /** Rüzgârda sallanan dekorlar */
 export const SWAYING = ['tree0', 'tree1', 'tree2', 'birch', 'bambu'];
 export const SWAY_FRAMES = ['s0', 's1', 's2'] as const;

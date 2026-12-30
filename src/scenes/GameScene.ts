@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { mix, hexToInt, Rng } from '../art/color';
 import { applyRibbons } from '../art/ribbons';
-import { COLLIDE_TILES, drawWaterTile, T, TILE } from '../art/tiles';
+import { drawWater, isWater, TILE, WATER_COLS, WATER_TILES, waterIndex } from '../art/tiles';
 import { calcZoom, DAY_END, DAY_FORCE_END, DAY_START, DUSK, FONT, GAME_MIN_PER_SEC, MAP_H, MAP_W, MAX_BOWLS, NOISY_SPEED, NOISY_SPEED_PATIK } from '../config';
 import type { CatDef, Rarity, Zone } from '../data/cats';
 import { BOND_HEALTHY, friendTrust, giftFor, PETS_PER_BOND } from '../data/bonds';
@@ -17,9 +17,9 @@ import { save } from '../systems/save';
 import { pickYardFriends, planDay } from '../systems/spawner';
 import { joystick, runtime } from '../systems/state';
 import { Ambience } from '../world/ambience';
-import { bakeGround } from '../world/groundOverlay';
+import { bakeGround } from '../world/groundBake';
 import { buildTown, type Town } from '../world/town';
-import { tilesetRef } from './BootScene';
+import { waterRef } from './BootScene';
 
 export interface DaySummary {
   day: number;
@@ -109,13 +109,13 @@ export class GameScene extends Phaser.Scene {
 
     this.town = buildTown();
     // karo katmanında yalnızca hareketli su kalır, gerisi zemin parçalarında
-    const water = this.town.tiles.map((row) => row.map((t) => (COLLIDE_TILES.includes(t as never) ? t : -1)));
+    const water = this.town.tiles.map((row, y) => row.map((t, x) => waterIndex(t, x, y)));
     const map = this.make.tilemap({ data: water, tileWidth: TILE, tileHeight: TILE });
-    const ts = map.addTilesetImage('tiles', 'tiles', TILE, TILE, 0, 0)!;
+    const ts = map.addTilesetImage('su', 'su', TILE, TILE, 0, 0)!;
     this.layer = map.createLayer(0, ts, 0, 0)!;
-    this.layer.setCollision(COLLIDE_TILES);
+    this.layer.setCollisionBetween(0, WATER_TILES - 1);
     this.layer.setDepth(-100);
-    ground ??= bakeGround(this.town.tiles, tilesetRef.tex!.getCanvas()).map((c, i) => {
+    ground ??= bakeGround(this.town).map((c, i) => {
       this.textures.addCanvas('zemin' + i, c.canvas);
       return { key: 'zemin' + i, x: c.x, y: c.y };
     });
@@ -153,6 +153,7 @@ export class GameScene extends Phaser.Scene {
       trustBonus: 1,
       forgiving: false,
       hearts: (x, y, n) => this.hearts(x, y, n),
+      hidden: (x, y) => this.ambience.hides(x, y),
     };
 
     const cam = this.cameras.main;
@@ -233,7 +234,11 @@ export class GameScene extends Phaser.Scene {
     }
     // bugün sokakta da dolaşacak bir tür bahçede ikinci kez görünmesin
     const inTown = new Set(plan.map((s) => s.def.key));
-    const friends = pickYardFriends(rng).filter((d) => !inTown.has(d.key)).slice(0, Math.min(save.has('kedievi') ? 8 : 5, this.town.homeSpots.length));
+    const home = pickYardFriends(rng).filter((d) => !inTown.has(d.key));
+    const room = Math.min(save.has('kedievi') ? 8 : 5, this.town.homeSpots.length);
+    const friends = home.slice(0, room);
+    // bahçeye sığmayan bir dost damda uyur
+    if (home[room]) this.ambience.napOnRoof(home[room].key, this.town.roofSpot);
     friends.forEach((def, i) => {
       const spot = this.town.homeSpots[i];
       // bahçedeki dostlar da arada bir hastalanır
@@ -249,7 +254,7 @@ export class GameScene extends Phaser.Scene {
   /** Nokta su veya engel içinde değil mi? */
   private isFree(x: number, y: number): boolean {
     const tile = this.town.tiles[Math.floor(y / TILE)]?.[Math.floor(x / TILE)];
-    if (tile === undefined || tile === T.WATER || tile === T.WATER_EDGE) return false;
+    if (tile === undefined || isWater(tile)) return false;
     return !this.town.blockers.some((b) => x > b.x - 5 && x < b.x + b.w + 5 && y > b.y - 2 && y < b.y + b.h + 3);
   }
 
@@ -663,19 +668,17 @@ export class GameScene extends Phaser.Scene {
 
     // su animasyonu
     this.waterT += dt;
-    if (this.waterT > 0.45 && tilesetRef.pc && tilesetRef.tex) {
+    if (this.waterT > 0.45 && waterRef.pc && waterRef.tex) {
       this.waterT = 0;
-      this.waterPhase = (this.waterPhase + 1) % 16;
-      drawWaterTile(tilesetRef.pc, T.WATER * TILE, this.waterPhase, false);
-      drawWaterTile(tilesetRef.pc, T.WATER_EDGE * TILE, this.waterPhase, true);
-      const ctx = tilesetRef.tex.getContext();
-      tilesetRef.pc.paintTo(ctx, 0, 0);
-      tilesetRef.tex.refresh();
+      this.waterPhase = (this.waterPhase + 1) % (WATER_COLS * TILE);
+      drawWater(waterRef.pc, this.waterPhase);
+      waterRef.pc.paintTo(waterRef.tex.getContext(), 0, 0);
+      waterRef.tex.refresh();
     }
 
     // ışık
     this.overlay.fillColor = hexToInt(lightAt(min));
-    this.ambience.update(dt, min);
+    this.ambience.update(dt, min, this.player);
 
     if (!this.dayEnded) {
       if (min >= DUSK && !this.warned.dusk) {

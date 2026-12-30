@@ -1,16 +1,17 @@
 /*
  * Kasaba haritasını (karolar + dekorlar + doğma noktaları) tek bir PNG'ye çizer.
- * Yerleşimi oyunu açmadan kontrol etmek için: npm run map -- <çıktı.png>
+ * Yerleşimi oyunu açmadan kontrol etmek için: npm run map -- <çıktı.png> [x y en boy büyütme]
+ * ZEMIN=1 yalnızca zemini, NOKTA=1 doğma noktalarını da çizer.
  */
 import { writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 import { PixelCanvas } from '../src/art/pixel';
 import { renderProps } from '../src/art/props';
 import { renderQuarterProps } from '../src/art/quarters';
-import { renderTileset, TILE } from '../src/art/tiles';
+import { renderWater, TILE, waterIndex, WATER_COLS } from '../src/art/tiles';
 import { MAP_H, MAP_W } from '../src/config';
 import { castShadow, hasShadow } from '../src/art/derive';
-import { buildGroundOverlay } from '../src/world/groundOverlay';
+import { groundImage } from '../src/world/groundBake';
 import { buildTown } from '../src/world/town';
 
 function encodePng(pc: PixelCanvas): Buffer {
@@ -48,31 +49,26 @@ function over(dst: PixelCanvas, src: PixelCanvas, dx: number, dy: number, flip =
 }
 
 const town = buildTown();
-const tiles = renderTileset();
+const water = renderWater();
 const props: Record<string, PixelCanvas> = { ...renderProps(), ...renderQuarterProps() };
 const map = new PixelCanvas(MAP_W * TILE, MAP_H * TILE);
-for (let ty = 0; ty < MAP_H; ty++)
-  for (let tx = 0; tx < MAP_W; tx++) {
-    const t = town.tiles[ty][tx];
-    for (let y = 0; y < TILE; y++)
-      for (let x = 0; x < TILE; x++) {
-        const si = (y * tiles.w + t * TILE + x) * 4, di = ((ty * TILE + y) * map.w + tx * TILE + x) * 4;
-        for (let k = 0; k < 4; k++) map.data[di + k] = tiles.data[si + k];
-      }
-  }
-const ground = buildGroundOverlay(town.tiles);
-const cols = ground.sheet.w / TILE;
-ground.data.forEach((row, ty) => row.forEach((i, tx) => {
+town.tiles.forEach((row, ty) => row.forEach((t, tx) => {
+  const i = waterIndex(t, tx, ty);
   if (i < 0) return;
-  const t = new PixelCanvas(TILE, TILE);
-  t.blit(ground.sheet, -(i % cols) * TILE, -Math.floor(i / cols) * TILE);
-  over(map, t, tx * TILE, ty * TILE);
+  const tile = new PixelCanvas(TILE, TILE);
+  tile.blit(water, -(i % WATER_COLS) * TILE, -Math.floor(i / WATER_COLS) * TILE);
+  map.blit(tile, tx * TILE, ty * TILE);
 }));
-for (const p of town.props) if (hasShadow(p.key)) {
+const t0 = performance.now();
+const ground = groundImage(town);
+console.log('zemin', Math.round(performance.now() - t0), 'ms');
+over(map, ground, 0, 0);
+const placed = process.env.ZEMIN ? [] : town.props;
+for (const p of placed) if (hasShadow(p.key)) {
   const sh = castShadow(props[p.key]);
   over(map, sh, Math.round(p.x - props[p.key].w / 2), p.y - sh.h);
 }
-const sorted = [...town.props].sort((a, b) => (a.key === 'pond' ? -1 : b.key === 'pond' ? 1 : a.y - b.y));
+const sorted = [...placed].sort((a, b) => (a.key === 'pond' ? -1 : b.key === 'pond' ? 1 : (a.depth ?? a.y) - (b.depth ?? b.y)));
 for (const p of sorted) {
   const img = props[p.key];
   if (!img) {
@@ -83,7 +79,14 @@ for (const p of sorted) {
 }
 // doğma noktaları: mahalleye göre renkli noktalar
 const ZC: Record<string, string> = { turk: '#e8304a', cin: '#f0c020', rus: '#3a6ae8', yard: '#ffffff', park: '#30c060', street: '#a0a0a0', market: '#e070e0', alley: '#804020', harbor: '#20c0e0' };
-for (const s of town.spawns) map.rect(s.x - 2, s.y - 2, 5, 5, ZC[s.zone] ?? '#000000');
+if (process.env.NOKTA) for (const s of town.spawns) map.rect(s.x - 2, s.y - 2, 5, 5, ZC[s.zone] ?? '#000000');
 const out = process.argv[2] ?? 'map.png';
-writeFileSync(out, encodePng(map));
-console.log(`${map.w}x${map.h} → ${out}`);
+const [cx = 0, cy = 0, cw = map.w, ch = map.h, k = 1] = process.argv.slice(3).map(Number);
+const view = new PixelCanvas(cw * k, ch * k);
+for (let y = 0; y < view.h; y++)
+  for (let x = 0; x < view.w; x++) {
+    const i = ((cy + Math.floor(y / k)) * map.w + cx + Math.floor(x / k)) * 4;
+    view.data.set(map.data.subarray(i, i + 4), (y * view.w + x) * 4);
+  }
+writeFileSync(out, encodePng(view));
+console.log(`${view.w}x${view.h} → ${out}`);

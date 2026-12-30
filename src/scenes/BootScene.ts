@@ -6,14 +6,14 @@ import { BIKE_FRAMES, BIKE_H, BIKE_W, PLAYER_FRAMES, PLAYER_H, PLAYER_W, renderB
 import { renderProps } from '../art/props';
 import { applyRibbons } from '../art/ribbons';
 import { renderQuarterProps } from '../art/quarters';
-import { renderTileset, TILE, TILE_COUNT } from '../art/tiles';
+import { renderWater } from '../art/tiles';
 import { renderUi } from '../art/ui';
 import { CATS } from '../data/cats';
 import { setLang } from '../i18n';
 import { save } from '../systems/save';
 
-/** Karo setini su animasyonu için saklıyoruz */
-export const tilesetRef: { pc: PixelCanvas | null; tex: Phaser.Textures.CanvasTexture | null } = { pc: null, tex: null };
+/** Her karede yeniden boyanan su deseni */
+export const waterRef: { pc: PixelCanvas | null; tex: Phaser.Textures.CanvasTexture | null } = { pc: null, tex: null };
 
 function addSheet(scene: Phaser.Scene, key: string, pc: PixelCanvas, fw: number, fh: number, names: readonly string[]): void {
   const tex = scene.textures.addCanvas(key, pc.toCanvas());
@@ -41,10 +41,8 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
-    const tiles = renderTileset();
-    tilesetRef.pc = tiles;
-    tilesetRef.tex = this.textures.addCanvas('tiles', tiles.toCanvas());
-    for (let i = 0; i < TILE_COUNT; i++) tilesetRef.tex?.add('t' + i, 0, i * TILE, 0, TILE, TILE);
+    waterRef.pc = renderWater();
+    waterRef.tex = this.textures.addCanvas('su', waterRef.pc.toCanvas());
 
     addSheet(this, 'player', renderPlayerSheet(), PLAYER_W, PLAYER_H, PLAYER_FRAMES);
     addSheet(this, 'bike', renderBikeSheet(), BIKE_W, BIKE_H, BIKE_FRAMES);

@@ -33,6 +33,8 @@ export interface CatWorld {
   /** Nazar Boncuğu: ürken kedi güven kaybetmez */
   forgiving: boolean;
   hearts(x: number, y: number, count: number): void;
+  /** Nokta bir evin, ağacın arkasında mı (kedi görünmez) */
+  hidden(x: number, y: number): boolean;
 }
 
 const EAT_TIME = 2.6;
@@ -352,7 +354,7 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
           iconText = '?';
           break;
         }
-        this.idleBehaviour(dt);
+        this.idleBehaviour(dt, w);
         if (this.resting && this.restT > 3 && d > 60) iconText = 'z';
         break;
       }
@@ -497,7 +499,7 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
           this.halt();
           this.face(p.x);
           this.anim('idle');
-        } else this.idleBehaviour(dt);
+        } else this.idleBehaviour(dt, w);
         if (this.yardFriend && d < 24 && this.modeT > 2.5) {
           this.modeT = 0;
           w.hearts(this.x, this.y - 14, 1);
@@ -523,7 +525,7 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
   }
 
   /** Dolaşma / uzanma / oturma arasında rastgele geçiş (state'i değiştirmeden zamanlayıcıyla) */
-  private idleBehaviour(dt: number): void {
+  private idleBehaviour(dt: number, w: CatWorld): void {
     this.timer -= dt;
     if (this.target) {
       this.anim('walk');
@@ -564,7 +566,9 @@ export class Cat extends Phaser.Physics.Arcade.Sprite {
     } else if (r < 0.62) {
       const a = Math.random() * Math.PI * 2;
       const rad = 10 + Math.random() * (playful ? 44 : 30);
-      this.target = { x: this.home.x + Math.cos(a) * rad, y: this.home.y + Math.sin(a) * rad * 0.6 };
+      const to = { x: this.home.x + Math.cos(a) * rad, y: this.home.y + Math.sin(a) * rad * 0.6 };
+      // evlerin arkasına gezinmesin: yerine doğru döner
+      this.target = w.hidden(to.x, to.y) ? { x: this.home.x, y: this.home.y } : to;
       this.timer = 4;
       if (!friend) this.mode = 'wander';
     } else {

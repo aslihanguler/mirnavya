@@ -24,7 +24,8 @@ terminalde görünen `Network:` adresini telefonun tarayıcısında aç.
 | `npm run dev` | Geliştirme sunucusu |
 | `npm run build` | Tip kontrolü + `dist/` klasörüne üretim derlemesi |
 | `npm run typecheck` | Sadece tip kontrolü |
-| `npm run map -- harita.png` | Kasaba haritasını (dekorlar + doğma noktaları) PNG olarak çizer |
+| `npm run map -- harita.png` | Kasaba haritasını PNG olarak çizer; sonuna `x y en boy ölçek` eklenirse yalnızca o bölümü. `NOKTA=1` kedi noktalarını gösterir, `ZEMIN=1` dekorları gizler |
+| `npm run check-town` | Her kedi noktası boşta, varılabilir ve görünür mü diye bakar; değilse yer önerir. Dekor ekleyince çalıştır |
 
 Eski telefonların kullandığı Canvas çiziciyi masaüstünde denemek için: `http://localhost:5173/?canvas`
 
@@ -144,11 +145,17 @@ src/
   config.ts             Sabitler (gün süresi, hızlar, piksel ölçeği)
   art/                  Kodla piksel sanatı üretimi
     catSprite.ts          80 kediyi parçalardan + desenlerden çizen üretici
-    quarters.ts           Türk, Çin ve Rus mahallelerinin dekorları
+    brush.ts              Ortak fırçalar ve renk rampaları: yaprak, taş, kontur, pati
+    ground.ts             Bütün kasabanın zemini: çim, patika, parke, kumsal, iskele
+    groundDecor.ts        Zemine çizilen ayrıntılar: çiçek tarhı, su birikintisi, tebeşir resimleri
+    houseKit.ts           Kedi evlerinin parçaları: kulaklı çatı, göz pencere, kapı, sundurma
+    houses.ts             Kasabanın sekiz evi
+    quarters.ts           Türk, Çin ve Rus mahallelerinin evleri ve dekorları
+    props.ts              Diğer dekorlar (ağaç, tezgâh, çeşme, tırmalama kulesi, tekne...)
     derive.ts             Çizimlerden türeyenler: gölge, yanan pencere, sallanan ağaç
     ribbons.ts            Bağı güçlü dostların kurdelesi
     playerSprite.ts       Oyuncu karakteri
-    tiles.ts, props.ts    Zemin karoları ve dekorlar (ev, ağaç, tezgâh, tekne...)
+    tiles.ts              Karo türleri ve hareketli su
     ui.ts                 Paneller, düğmeler, ikonlar
   data/
     cats.ts               80 kedi türü: desen, renk, şekil, bölge, sevdiği mama, karakter
@@ -176,8 +183,8 @@ src/
     audio.ts              WebAudio ile sentezlenen sesler ve müzik
     state.ts              Sahneler arası paylaşılan anlık durum
   world/town.ts         Kasaba haritası, dekor yerleşimi, doğma noktaları
-  world/groundOverlay.ts  Zemin geçişleri; sabit zemini açılışta büyük parçalara çizer
-  world/ambience.ts     Duman, kelebek, yaprak, gece ışıkları; ekran dışını gizler
+  world/groundBake.ts   Zemini açılışta bir kez boyayıp büyük parçalara böler
+  world/ambience.ts     Duman, kelebek, yaprak, gece ışıkları; ekran dışını gizler, oyuncunun önündeki evi saydamlaştırır
 ```
 
 Yeni kedi eklemek için `src/data/cats.ts` dosyasına bir kayıt, üç dil dosyasındaki `cats` bölümüne de
